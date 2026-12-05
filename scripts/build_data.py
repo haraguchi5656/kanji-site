@@ -1,4 +1,4 @@
-"""常用漢字(文化庁PDF) + 人名用漢字(別表第三) + KANJIDIC2 → public/data/kanji.json
+"""常用漢字(文化庁PDF) + 人名用漢字(別表第三) + KANJIDIC2 + 日本語の意味 → public/data/kanji.json
 実行: python3 -I scripts/build_data.py  （リポジトリ直下から）
 """
 import csv, gzip, json, re, subprocess, sys
@@ -82,6 +82,15 @@ for r in csv.DictReader(open(ROOT / 'data/processed/jinmei_wikipedia.csv', encod
 report.update(total=len(items), jinmei=sum(i['cat'] == 'jinmei' for i in items),
               jinmei_variant=sum(i['cat'] == 'jinmei_variant' for i in items),
               jinmei_not_in_kanjidic2=''.join(nokd))
+# --- 日本語の意味（監査済み。data/processed/meaning_ja.tsv）---------------
+mj = {r['char']: r for r in csv.DictReader(open(ROOT / 'data/processed/meaning_ja.tsv', encoding='utf-8'), delimiter='\t')}
+nomj = ''.join(i['c'] for i in items if i['c'] not in mj)
+for i in items:
+    r = mj.get(i['c'])
+    i['meaning_ja'] = r['meaning_ja'] if r else None
+    i['meaning_ja_conf'] = r['conf'] if r else None
+report['meaning_ja_missing'] = nomj
+assert not nomj, report
 assert len(joyo) == 2136 and not dups and not nokd, report
 assert report['total'] == 3000, report
 OUT.write_text(json.dumps(items, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

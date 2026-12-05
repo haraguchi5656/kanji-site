@@ -5,6 +5,18 @@
 受け渡し: `kanji-namer.zip`（このファイルを含むプロジェクト一式）
 プレビュー: https://claude.ai/artifact/BUPXrteJirFjy8uNjAUEwk （index.html と data/kanji.json の2ファイル）
 
+## 0. 2026-12-05 の更新（クラウドセッション）
+- 公開先：Cloudflare Pages の `kanji-namer.pages.dev`（独自ドメインは未取得）。GitHub と連携し、`main` への push で公開する。設定手順は README。
+- git 化：`data/raw/` も含めてコミットした。
+- KANJIDIC2 のライセンスを原文で確認した（https://www.edrdg.org/edrdg/licence.html）。
+  - CC BY-SA 4.0。商用利用・広告は可。サイトのコードをオープンソースにする必要はない。
+  - サイト上で出典を示し、ライセンスと KANJIDIC Project のページへリンクする（「このサイトについて」に反映済み）。
+  - ShareAlike により kanji.json は CC BY-SA 4.0 で提供する（`public/data/LICENSE.txt`）。
+  - データを定期的に最新版へ更新する義務がある（4章）。GitHub Actions で毎月更新する。
+  - 収益が出る場合は EDRDG への寄付が推奨されている。
+- `scripts/build_data.py` が日本語の意味を出力していなかったので、`data/processed/meaning_ja.tsv` を読み込むよう直した。再生成した kanji.json は元のファイルと一致する。
+- 確信度「低」の字は実際には25字（下の「24字」は誤り）。
+
 ## 1. 目的と決定事項
 - 子どもの名前に使う漢字を絞り込むWebサイト。スマホ中心で、広告による収益化を希望している。
 - 既存の名付けサイトの機能はすべて取り込む。差別化は「絞り込み」と「家族とURLで共有」の2点。

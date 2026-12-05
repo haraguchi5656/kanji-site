@@ -1,5 +1,4 @@
-# 原本（再取得の手順は data/raw/SOURCES.md）
-data/raw/*
-!data/raw/SOURCES.md
 __pycache__/
 .DS_Store
+.wrangler/
+node_modules/

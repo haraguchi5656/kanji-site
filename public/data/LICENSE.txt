@@ -1,0 +1,13 @@
+kanji.json のライセンス
+
+このファイルは KANJIDIC2 をもとに作ったデータを含むため、
+Creative Commons Attribution-ShareAlike 4.0（CC BY-SA 4.0）で提供します。
+https://creativecommons.org/licenses/by-sa/4.0/
+
+- 画数・音読み・訓読み・名のり・英語の意味（strokes, grade, on, kun, nanori, meaning_en）:
+  KANJIDIC2 © James William Breen and The Electronic Dictionary Research and Development Group
+  https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
+  https://www.edrdg.org/edrdg/licence.html
+- 常用漢字と読み（yomi_joyo, old）: 文化庁「常用漢字表」（平成22年内閣告示第2号）
+- 人名用漢字（cat, variant_of, kind, year）: 戸籍法施行規則 別表第三
+- 日本語の意味（meaning_ja, meaning_ja_conf）: このサイトで作成
