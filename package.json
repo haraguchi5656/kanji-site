@@ -1,0 +1,25 @@
+{
+  "name": "kanji-namer",
+  "version": "0.2.0",
+  "private": true,
+  "description": "名前の漢字さがし（Cloudflare Workers ＋ D1。ログインはドット絵バトル game-mock と同じ作り）",
+  "scripts": {
+    "dev": "wrangler dev --ip localhost",
+    "db:migrate:local": "wrangler d1 migrations apply kanji-namer --local",
+    "deploy": "wrangler d1 migrations apply kanji-namer --remote && wrangler deploy",
+    "vendor": "node -e \"require('fs').copyFileSync('node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js','public/vendor/simplewebauthn-browser-'+JSON.parse(require('fs').readFileSync('node_modules/@simplewebauthn/browser/package.json','utf8')).version+'.umd.min.js')\"",
+    "test:account": "node tests/account.e2e.mjs http://localhost:8787"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261113.1": true
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.1.0"
+  },
+  "devDependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "playwright": "1.65.1",
+    "wrangler": "4.162.0"
+  }
+}

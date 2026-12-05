@@ -93,6 +93,10 @@ textarea.field{min-height:88px}
 #toast.on{display:block}
 .about p{margin:6px 0}
 .about a{color:var(--accent)}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px}
+.acct .link{flex:none;white-space:nowrap}
+.code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
+.stack{display:grid;gap:8px}
 .vh{position:absolute;left:-9999px}
 [hidden]{display:none!important}
 </style>
@@ -163,6 +167,7 @@ textarea.field{min-height:88px}
 <!-- 候補 -->
 <div id="sList" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lTitle"><div class="panel">
   <div class="ph"><h2 id="lTitle">わたしの候補</h2><button class="btn" data-close>閉じる</button></div>
+  <div class="acct" id="lAcct" hidden></div>
   <div class="tabs" role="tablist"><button role="tab" data-t="k">候補 <span id="cK">0</span></button><button role="tab" data-t="h">迷い中 <span id="cH">0</span></button><button role="tab" data-t="x">表示しない <span id="cX">0</span></button></div>
   <div id="lBody"></div>
   <div id="lShare" hidden>
@@ -203,6 +208,12 @@ textarea.field{min-height:88px}
   </div>
 </div></div>
 
+<!-- ログイン・記録（作りはドット絵バトルと同じ。中身は JS の renderAcct） -->
+<div id="sAcct" class="sheet" role="dialog" aria-modal="true" aria-labelledby="acTitle"><div class="panel">
+  <div class="ph"><h2 id="acTitle">ログイン</h2><button class="btn" data-close>閉じる</button></div>
+  <div id="acBody"></div>
+</div></div>
+
 <!-- このサイトについて -->
 <div id="sAbout" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="panel about">
   <div class="ph"><h2 id="aTitle">このサイトについて</h2><button class="btn" data-close>閉じる</button></div>
@@ -210,9 +221,10 @@ textarea.field{min-height:88px}
   <p>画数・読み・名のりは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
   <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。</p>
   <p>「イメージから探す」の字は、このサイトで選んだ例です。そのイメージに合う字をすべて含むものではありません。</p>
-  <p>候補は、この端末のブラウザにだけ保存されます。</p>
+  <p>候補は、この端末のブラウザに保存されます。名前を入れて始める（ログインする）と、サーバーにも保存し、機種変更や別の端末でも続きから使えます。パスワードやメールアドレスは使いません。</p>
 </div></div>
 
+<script src="vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -269,6 +281,7 @@ async function init(){
   ORD.yomi=[...ALL].sort((a,b)=>a.key.localeCompare(b.key,'ja')||a.strokes-b.strokes);
   buildControls(); syncForm(); applyFilter(); updateCounts();
   handleHash(); window.addEventListener('hashchange',handleHash);
+  initAccount();
 }
 
 /* ---------- 条件 ---------- */
@@ -395,7 +408,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'
 function setMark(c,v){
   if(v){ S.marks[c]=v; S.order=S.order.filter(k=>k!==c); S.order.push(c); }
   else { delete S.marks[c]; S.order=S.order.filter(k=>k!==c); }
-  save(); updateCounts(); refreshCell(c); dirty=true;
+  save(); touch(c); updateCounts(); refreshCell(c); dirty=true;
 }
 
 /* ---------- 字の詳細 ---------- */
@@ -420,7 +433,7 @@ function renderDetail(){
   const p=$('#dPrev'),n=$('#dNext');
   if(p)p.onclick=()=>{NI--; renderDetail(); ($('#dPrev:not(:disabled)')||$('#dNext')).focus();};
   if(n)n.onclick=()=>{NI++; renderDetail(); ($('#dNext:not(:disabled)')||$('#dPrev')).focus();};
-  $('#dMemo').oninput=e=>{const v=e.target.value.trim(); if(v)S.memo[c]=v; else delete S.memo[c]; save();};
+  $('#dMemo').oninput=e=>{const v=e.target.value.trim(); if(v)S.memo[c]=v; else delete S.memo[c]; save(); touch(c);};
   $('#sDetail .panel').scrollTop=0;
 }
 
@@ -435,6 +448,7 @@ function renderList(){
   const empty={k:'まだありません。一覧の字をタップして「候補に入れる」を押すと、ここに並びます。',h:'まだありません。決めきれない字は「迷い中」にしておけます。',x:'まだありません。「表示しない」にした字は一覧に出なくなり、ここで戻せます。'}[tab];
   $('#lBody').innerHTML=cs.length?cs.map(k=>itemHTML(k,S.memo[k])).join(''):`<p class="note">${empty}</p>`;
   $('#lShare').hidden=!(c.k+c.h);
+  renderAcctLine();
 }
 $('#bList').addEventListener('click',()=>{ tab='k'; renderList(); openSheet('#sList'); });
 $('#sList .tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b){tab=b.dataset.t; renderList();}});
@@ -446,7 +460,7 @@ const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4)t+='=
 async function pipe(u8,C){ const s=new Blob([u8]).stream().pipeThrough(new C('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
 async function encodeState(){
   const k=listOf('k'), h=listOf('h'), m={}; [...k,...h].forEach(c=>{if(S.memo[c])m[c]=S.memo[c]});
-  const o={v:2,n:S.name||'',k:k.join(''),h:h.join(''),m};
+  const o={v:2,n:sender(),k:k.join(''),h:h.join(''),m};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(typeof CompressionStream==='function'){ try{return 'z.'+b64u(await pipe(raw,CompressionStream))}catch(e){} }
   return 'r.'+b64u(raw);
@@ -467,8 +481,9 @@ async function refreshShare(){
   const n=URLNOW.length; $('#shLen').textContent=n>2000?`URLが${n}文字あります。長いと途中で切れるアプリがあります。メモを短くするか、迷い中の字を減らしてください。`:`URLの長さ: ${n}文字`;
   $('#shLen').className=n>2000?'warn':'note';
 }
-$('#bShare').addEventListener('click',async()=>{ $('#shName').value=S.name; $('#shMsg').textContent=''; $('#shNative').hidden=!navigator.share; await refreshShare(); openSheet('#sShare'); });
-$('#shName').addEventListener('input',e=>{S.name=e.target.value.trim(); save(); refreshShare();});
+const sender=()=>(S.name||(ACC&&ACC.name)||'').slice(0,12);
+$('#bShare').addEventListener('click',async()=>{ $('#shName').value=sender(); $('#shMsg').textContent=''; $('#shNative').hidden=!navigator.share; await refreshShare(); openSheet('#sShare'); });
+$('#shName').addEventListener('input',e=>{S.name=e.target.value.trim(); save(); touchName(); refreshShare();});
 async function copyText(t){ try{await navigator.clipboard.writeText(t); return true}catch(e){ return false } }
 $('#shCopy').addEventListener('click',async()=>{ const ok=await copyText(URLNOW); $('#shMsg').textContent=ok?'URLをコピーしました。LINEやメールに貼り付けて送ってください。':'コピーできませんでした。「URLを見る」を開き、欄を長押ししてコピーしてください。'; });
 $('#shCode').addEventListener('click',async()=>{ const ok=await copyText(CODENOW); $('#shMsg').textContent=ok?'共有コードをコピーしました。':'コピーできませんでした。'; });
@@ -491,10 +506,163 @@ $('#rMerge').addEventListener('click',()=>{
   const o=RECV; let nk=0,nh=0;
   o.k.forEach(c=>{ if(S.marks[c]!=='k'){ setMark(c,'k'); nk++; } });
   o.h.forEach(c=>{ if(!S.marks[c]){ setMark(c,'h'); nh++; } });
-  Object.entries(o.m).forEach(([c,t])=>{ const mine=S.memo[c]; if(!mine)S.memo[c]=t; else if(!mine.includes(t))S.memo[c]=(mine+' / '+(o.n||'家族')+': '+t).slice(0,160); });
+  Object.entries(o.m).forEach(([c,t])=>{ const mine=S.memo[c]; if(!mine)S.memo[c]=t; else if(!mine.includes(t))S.memo[c]=(mine+' / '+(o.n||'家族')+': '+t).slice(0,160); touch(c); });
   save(); closeTop(); const y=scrollY; applyFilter(); scrollTo(0,y);
   toast(nk+nh?`候補に${nk}字${nh?`、迷い中に${nh}字`:''}を追加しました`:'すでに全部、自分の候補に入っていました');
 });
+
+/* ---------- ログインと保存 ----------
+   作りはドット絵バトル（game-mock）と同じ: 名前で始める・パスキーで続きから・引き継ぎコードで続きから（移す）・ログアウト。
+   サーバーは src/index.js。ログインしなくても使える（候補は localStorage の kn2）。ログイン中は候補をサーバーにも置く。
+   保存の状態は localStorage の kn2sync: acc（どの記録と合わせたか）・base（最後に受け取った updated_at）・
+   dirty（まだ送っていない字と、その変更の番号）・nameDirty。別の端末が先に書いていたら（409）、サーバーの中身に
+   この端末の未送信の字だけを重ねて送り直す。 */
+const WA=window.SimpleWebAuthnBrowser||{};
+const PK=!!(WA.browserSupportsWebAuthn&&WA.browserSupportsWebAuthn());
+let ACC=null, API=false;
+let SY={acc:'',base:0,dirty:{},nameDirty:0,gen:0,at:0};
+function saveSync(){ try{localStorage.setItem('kn2sync',JSON.stringify(SY))}catch(e){} }
+try{ const o=JSON.parse(localStorage.getItem('kn2sync')||'null'); if(o)SY=Object.assign(SY,o); }catch(e){}
+async function api(method,path,body,opt={}){
+  let r; try{ r=await fetch('/api'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',keepalive:!!opt.keepalive}); }
+  catch(e){ const er=new Error('つながりませんでした。電波のよい所でもう一度どうぞ'); er.status=0; throw er; }
+  let d=null; if((r.headers.get('Content-Type')||'').includes('application/json')) try{d=await r.json()}catch(e){}
+  if(!r.ok||!d){ const er=new Error(d&&d.error||'つながりませんでした'); er.status=d?r.status:-1; er.data=d; throw er; }
+  return d;
+}
+function lost(e){  // 別の端末に引き継いだ後など。この端末の候補はそのまま残す
+  if(e.status!==401||!ACC)return false;
+  ACC=null; SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; saveSync(); renderAcctLine();
+  toast('ログインが切れました（別の端末に引き継いだなど）'); return true;
+}
+const stateData=()=>({v:1,marks:S.marks,order:S.order,memo:S.memo,name:S.name});
+function adopt(d){
+  const ok=c=>BYC.has(c), marks={}, memo={};
+  Object.entries(d&&d.marks||{}).forEach(([c,v])=>{ if(ok(c)&&LABEL[v])marks[c]=v; });
+  Object.entries(d&&d.memo||{}).forEach(([c,t])=>{ if(ok(c)&&typeof t==='string'&&t)memo[c]=t.slice(0,160); });
+  const order=(Array.isArray(d&&d.order)?d.order:[]).filter(c=>marks[c]); Object.keys(marks).forEach(c=>{ if(!order.includes(c))order.push(c); });
+  S.marks=marks; S.order=[...new Set(order)]; S.memo=memo; S.name=typeof(d&&d.name)==='string'?d.name.slice(0,12):'';
+}
+function putLocal(c,L){  // c の印とメモを L（この端末の中身）に戻す
+  S.order=S.order.filter(k=>k!==c); if(L.marks[c]){ S.marks[c]=L.marks[c]; S.order.push(c); } else delete S.marks[c];
+  if(L.memo[c])S.memo[c]=L.memo[c]; else delete S.memo[c];
+}
+function redraw(){ save(); updateCounts(); if(stack.some(o=>o.s.id==='sList'))renderList(); if(!stack.length){ const y=scrollY; applyFilter(); scrollTo(0,y); } else dirty=true; }
+// 記録と合わせている端末（SY.acc）なら、ログインの確認が済む前の変更も覚えておく
+function touch(c){ if(!SY.acc)return; SY.dirty[c]=++SY.gen; saveSync(); if(ACC)schedule(); }
+function touchName(){ if(!SY.acc)return; SY.nameDirty=++SY.gen; saveSync(); if(ACC)schedule(); }
+const pending=()=>Object.keys(SY.dirty).length>0||SY.nameDirty>0;
+let pushT=0, busy=false;
+function schedule(ms=1200){ clearTimeout(pushT); pushT=setTimeout(push,ms); }
+// サーバーの中身 R を受け取り、この端末で送っていない字だけを重ねる
+function rebase(R){
+  if(!R||!R.data){ SY.base=0; return; }
+  const L={marks:{...S.marks},memo:{...S.memo},name:S.name};
+  adopt(R.data); SY.base=R.updated_at;
+  Object.keys(SY.dirty).forEach(c=>putLocal(c,L)); if(SY.nameDirty)S.name=L.name;
+}
+async function push(){
+  pushT=0;
+  if(!ACC||!pending())return;
+  if(busy){ schedule(); return; }
+  busy=true;
+  try{
+    for(let i=0;i<3;i++){
+      const g=SY.gen;
+      try{
+        const r=await api('PUT','/save',{data:stateData(),base:SY.base});
+        SY.base=r.updated_at; SY.at=Date.now();
+        for(const c in SY.dirty) if(SY.dirty[c]<=g)delete SY.dirty[c];
+        if(SY.nameDirty<=g)SY.nameDirty=0;
+        break;
+      }catch(e){
+        if(e.status===409&&e.data){ rebase(e.data); redraw(); continue; }
+        if(!lost(e)) schedule(20000);  // 電波が切れたなどは少し後でもう一度
+        break;
+      }
+    }
+  } finally { busy=false; saveSync(); renderAcctLine(); }
+  if(ACC&&pending()&&!pushT) schedule();
+}
+// サーバーの候補を受け取る。この端末で初めてこの記録に入ったときは、端末の候補を記録に足す（上書きしない）
+async function pull(){
+  if(!ACC)return;
+  let R; try{ R=await api('GET','/save'); }catch(e){ lost(e); return; }
+  if(SY.acc!==ACC.id){
+    const L={marks:{...S.marks},order:[...S.order],memo:{...S.memo},name:S.name};
+    SY.acc=ACC.id; SY.dirty={}; SY.nameDirty=0; SY.base=R.updated_at||0;
+    if(R.data){
+      adopt(R.data);
+      let n=0;
+      L.order.forEach(c=>{ if(!L.marks[c]||S.marks[c])return; S.marks[c]=L.marks[c]; S.order.push(c); SY.dirty[c]=++SY.gen; n++; });
+      Object.entries(L.memo).forEach(([c,t])=>{ if(!S.memo[c]){ S.memo[c]=t; SY.dirty[c]=++SY.gen; } });
+      if(!S.name&&L.name){ S.name=L.name; SY.nameDirty=++SY.gen; }
+      if(n) toast(`この端末の候補 ${n} 字を、記録に足しました`);
+    } else {  // 記録はまだ空: この端末の候補をそのまま送る
+      [...S.order,...Object.keys(S.memo)].forEach(c=>{ SY.dirty[c]=++SY.gen; });
+      if(S.name)SY.nameDirty=++SY.gen;
+    }
+  } else if((R.updated_at||0)!==SY.base) rebase(R);
+  saveSync(); redraw(); renderAcctLine();
+  if(pending()) push();
+}
+async function initAccount(){
+  try{ ACC=await api('GET','/me'); API=true; }
+  catch(e){ ACC=null; API=e.status===401; if(API&&SY.acc){ SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; saveSync(); toast('ログインが切れました（別の端末に引き継いだなど）'); } }
+  renderAcctLine(); if(ACC) await pull();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!ACC)return;
+  if(document.visibilityState==='hidden'){ if(pending()){ clearTimeout(pushT); pushT=0; api('PUT','/save',{data:stateData(),base:SY.base},{keepalive:true}).then(r=>{ SY.base=r.updated_at; SY.dirty={}; SY.nameDirty=0; saveSync(); }).catch(()=>{}); } }
+  else pull();
+});
+const fmtDay=t=>new Date(t).toLocaleDateString('ja-JP'), fmtTime=t=>new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+function renderAcctLine(){
+  const el=$('#lAcct'); el.hidden=!API; if(!API)return;
+  el.innerHTML=ACC?`<span>${esc(ACC.name)} さんの記録に保存${pending()?'しています…':'しました'}</span><button class="link" id="lAcctB">パスキー・引き継ぎ</button>`
+    :`<span>この端末にだけ保存しています</span><button class="link" id="lAcctB">ログインして保存</button>`;
+  $('#lAcctB').onclick=()=>{ renderAcct(); openSheet('#sAcct'); };
+}
+const cancelled=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError');
+async function run(btn,fn){ if(btn.disabled)return; btn.disabled=true; try{ await fn(); }catch(e){ if(!lost(e)) toast(e.message||'うまくいきませんでした'); } finally{ btn.disabled=false; } }
+async function entered(msg){ ACC=await api('GET','/me'); API=true; await pull(); renderAcct(); renderAcctLine(); toast(msg); }
+function renderAcct(){
+  const b=$('#acBody');
+  if(!ACC){
+    $('#acTitle').textContent='ログイン';
+    b.innerHTML=`<p style="margin:0 0 8px">名前を入れて始めると、候補をサーバーにも保存します。機種変更や別の端末でも、続きから使えます。</p>
+      <form id="acStart" class="stack"><label for="acName" class="vh">名前</label><input id="acName" class="field" maxlength="20" placeholder="名前（例: たろう）" autocomplete="nickname" required><button class="btn primary">始める</button></form>
+      <h3>前に始めた人</h3>
+      <div class="stack">${PK?'<button id="acPk" class="btn" type="button">パスキーで続きから</button>':''}
+      <details class="more"><summary>引き継ぎコードで続きから</summary><form id="acRedeem" class="stack"><label for="acCode" class="vh">引き継ぎコード</label><input id="acCode" class="field" maxlength="11" placeholder="引き継ぎコード" autocomplete="off" autocapitalize="characters" required><button class="btn">引き継ぐ</button></form></details></div>`;
+    $('#acStart').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acStart button'),async()=>{ await api('POST','/players',{name:$('#acName').value}); await entered('始めました。候補はサーバーにも保存されます'); }); };
+    $('#acRedeem').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acRedeem button'),async()=>{ await api('POST','/transfer/redeem',{code:$('#acCode').value}); await entered('引き継ぎました'); }); };
+    if(PK) $('#acPk').onclick=e=>run(e.currentTarget,async()=>{ try{
+      const {challengeId,options}=await api('POST','/passkey/login/options',{});
+      const response=await WA.startAuthentication({optionsJSON:options});
+      await api('POST','/passkey/login/verify',{challengeId,response}); await entered('パスキーで戻りました');
+    }catch(er){ if(!cancelled(er))throw er; } });
+    return;
+  }
+  const pk=ACC.passkeys;
+  $('#acTitle').textContent=`${ACC.name} さん`;
+  b.innerHTML=`<p class="note" style="margin:0">始めた日 ${fmtDay(ACC.created_at)}・パスキー ${pk} 個${SY.at?`・最後の保存 ${fmtTime(SY.at)}`:''}</p>
+    ${PK?`<h3>${pk?'パスキーを足す':'パスキー'}</h3><p class="note" style="margin:0 0 6px">指紋・顔認証で、どの端末からでもこの記録に戻れる</p><button id="acPkNew" class="btn primary" style="width:100%">この端末にパスキーを作る</button>`:''}
+    <h3>別の端末に引き継ぐ</h3><p class="note" style="margin:0 0 6px">30 分・1 回だけ。引き継ぐと、この端末からはログアウトする</p><button id="acIssue" class="btn" style="width:100%">引き継ぎコードを出す</button><p class="code" id="acOut"></p>
+    <h3>ログアウト</h3><p class="note" style="margin:0 0 6px">${pk?'パスキーでいつでも戻れます':'パスキーがないので、ログアウトするとこの記録には戻れません'}</p><button id="acOutB" class="btn" style="width:100%">ログアウト</button>`;
+  if(PK) $('#acPkNew').onclick=e=>run(e.currentTarget,async()=>{ try{
+    const {challengeId,options}=await api('POST','/passkey/register/options',{});
+    const response=await WA.startRegistration({optionsJSON:options});
+    await api('POST','/passkey/register/verify',{challengeId,response});
+    ACC=await api('GET','/me'); renderAcct(); toast('パスキーを作りました');
+  }catch(er){ if(er&&er.name==='InvalidStateError')throw new Error('この端末にはもうこの記録のパスキーがあります'); if(!cancelled(er))throw er; } });
+  $('#acIssue').onclick=e=>run(e.currentTarget,async()=>{ const r=await api('POST','/transfer',{}); $('#acOut').textContent=r.code; toast(`${fmtTime(r.expires_at)} まで使えます`); });
+  $('#acOutB').onclick=e=>{
+    if(!pk&&!confirm('パスキーがないので、ログアウトするとこの記録には戻れません。ログアウトしますか？'))return;
+    run(e.currentTarget,async()=>{ if(pending()){ clearTimeout(pushT); pushT=0; await push(); }
+      await api('POST','/logout',{}); ACC=null; SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; SY.at=0; saveSync(); renderAcct(); renderAcctLine(); toast('ログアウトしました。この端末の候補は残っています'); });
+  };
+}
 
 $('#bAbout').addEventListener('click',()=>openSheet('#sAbout'));
 init().catch(e=>{ $('#cnt').textContent='データを読み込めませんでした: '+e.message; });

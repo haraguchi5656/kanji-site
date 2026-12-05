@@ -1,0 +1,33 @@
+{
+  // 名前の漢字さがし: 画面（public/）とログインの API（src/index.js）を 1 つの Worker で出し、候補の保存は D1 に置く。
+  // ログインの作りはドット絵バトル（game-mock）と同じ。違いは招待コードがないことと、1 日に始められる数だけ。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kanji-namer",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kanji-namer",
+      "database_id": "9c49da82-fa66-4773-983a-07766fbf0b67",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 版ごとの別 URL（プレビュー）は出さない。公開の入口は 1 つだけ
+  "preview_urls": false,
+  // 速さの上限（Cloudflare の拠点ごとに数える。窓は 10 秒か 60 秒）。超えた分は 429 で断る。使う所は src/index.js の先頭。
+  // namespace_id はアカウントの中で game-mock（1001〜1003）と分ける
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_PLAYER", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // 毎日の掃除（UTC 18:23 ＝ 日本の 3:23）
+  "triggers": { "crons": ["23 18 * * *"] },
+  "observability": { "enabled": true }
+}

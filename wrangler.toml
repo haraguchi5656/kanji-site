@@ -1,5 +1,0 @@
-# Cloudflare Pages の設定。公開URLは https://kanji-namer.pages.dev
-# 後で共有ボードを作るときは、ここに KV / D1 のバインディングを足す。
-name = "kanji-namer"
-pages_build_output_dir = "./public"
-compatibility_date = "2026-12-01"
