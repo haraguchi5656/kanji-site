@@ -17,6 +17,14 @@
 - `scripts/build_data.py` が日本語の意味を出力していなかったので、`data/processed/meaning_ja.tsv` を読み込むよう直した。再生成した kanji.json は元のファイルと一致する。
 - 確信度「低」の字は実際には25字（下の「24字」は誤り）。
 
+## 0-2. 2026-12-05 の更新（PC）
+- 公開済み：https://kanji-namer.pages.dev （Cloudflare Pages のプロジェクト `kanji-namer`。game-mock と同じアカウント）。
+- リポジトリ：https://github.com/haraguchi5656/kanji-site （PC では `Desktop\cfgames\kanji-site`）。
+- GitHub の「Cloudflare Workers and Pages」アプリが見られるリポジトリに `kanji-site` を足した（`game-mock` と2つ）。
+- Pages の設定：本番ブランチ `main`、ビルドコマンドなし、出力先 `public`（`wrangler.toml` から読まれる）。
+- 確かめたこと：スマホ幅（375px）で読み検索・候補に入れる・送るURL（`#s=`）を別のブラウザで開いて「届いた候補」が出るところまで。
+- 7章の1（公開先の確定と git 化）は済み。
+
 ## 1. 目的と決定事項
 - 子どもの名前に使う漢字を絞り込むWebサイト。スマホ中心で、広告による収益化を希望している。
 - 既存の名付けサイトの機能はすべて取り込む。差別化は「絞り込み」と「家族とURLで共有」の2点。
