@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>名前の漢字さがし（プロトタイプ）</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--fg:#1a201c;--sub:#4c5650;--line:#cfd5cd;--accent:#1f6b4a;--accent-fg:#fff;--soft:#e4f0e9;--k:#1f6b4a;--h:#8a5a00;--x:#6b6f6c;--focus:#0b57d0;--warn:#9a3b00}
+@media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d231f;--fg:#eef1ee;--sub:#b3bcb6;--line:#3b453f;--accent:#5fc18f;--accent-fg:#0d1a12;--soft:#22372b;--k:#5fc18f;--h:#f0b857;--x:#a3aba5;--focus:#8ab4f8;--warn:#ffb27a}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.kj{font-family:"UD Digi Kyokasho N-R","YuKyokasho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.wrap{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;font-size:22px}
+.lead{margin:0 0 10px;color:var(--sub);font-size:15px}
+.link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--accent);text-decoration:underline;font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 2px;margin-bottom:8px}
+.box h2{margin:0 0 6px;font-size:16px}
+.box p.hint{margin:-2px 0 8px;color:var(--sub);font-size:15px}
+.inp{display:flex;gap:6px}
+.field{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.inp .field{font-size:18px}
+.btn{min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btn:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.chip{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.strokes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.strokes .chip{padding:6px 0;border-radius:10px;font-size:16px;white-space:nowrap}
+details.more{margin:0 0 4px}
+details.more>summary{min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:700;cursor:pointer}
+.sub h3{margin:10px 0 4px;font-size:15px;color:var(--sub)}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.check input{width:22px;height:22px}
+.range{display:flex;gap:8px;align-items:center}
+.range input{width:5.5em}
+#msg{margin:0 14px}
+#msg p{margin:6px 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+#msg p.ok{border-color:var(--accent)}
+#msg p.ng{border-color:var(--warn);color:var(--warn)}
+.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.stick .cnt{font-weight:700;white-space:nowrap}
+.stick .act{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.stick .act button{flex:none;min-height:40px;padding:4px 10px;border:1px solid var(--accent);border-radius:999px;background:var(--soft);font-size:15px}
+.stick .up{flex:none;min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px}
+main{padding:10px 14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px 6px;min-height:112px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.cell .c{font-size:42px;line-height:1.15}
+.cell .s{font-size:14px;color:var(--sub);line-height:1.3}
+.cell .r{font-size:15px;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.cell .m{position:absolute;top:0;left:0;right:0;font-size:12px;font-weight:700;line-height:1.5;color:var(--accent-fg)}
+.cell[data-m=k]{border:2px solid var(--k)}.cell[data-m=k] .m{background:var(--k)}
+.cell[data-m=h]{border:2px solid var(--h)}.cell[data-m=h] .m{background:var(--h)}
+.cell[data-m=x]{opacity:.5}.cell[data-m=x] .m{background:var(--x)}
+.cell[data-m] .c{margin-top:8px}
+#more{padding:16px;text-align:center;color:var(--sub)}
+.empty{padding:16px;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar .btn{width:100%;font-size:18px}
+.sheet{position:fixed;inset:0;display:none;background:rgba(0,0,0,.45)}
+.sheet.open{display:block}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.ph h2{margin:0;font-size:19px}
+.panel h3{margin:14px 0 4px;font-size:16px;color:var(--sub)}
+.big{font-size:104px;line-height:1.15;text-align:center;margin:0}
+dl{display:grid;grid-template-columns:4.5em 1fr;gap:6px 10px;margin:8px 0}
+dt{color:var(--sub);font-size:15px}dd{margin:0;overflow-wrap:anywhere}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.marks button{min-height:56px;font-size:16px;padding:4px 2px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25}
+.marks button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--accent-fg)}
+.marks button[data-v=h][aria-pressed=true]{background:var(--h);border-color:var(--h);color:#fff}
+.marks button[data-v=x][aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.note{color:var(--sub);font-size:15px}
+.warn{color:var(--warn);font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.tabs button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.item{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.item .c{font-size:44px;line-height:1;text-align:center}
+.item small{display:block;color:var(--sub);font-size:15px}
+.item .memo{color:var(--accent);font-size:15px}
+textarea.field{min-height:88px}
+#toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
+#toast.on{display:block}
+.about p{margin:6px 0}
+.about a{color:var(--accent)}
+.vh{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>名前の漢字さがし</h1><button class="link" id="bAbout">このサイトについて</button></div>
+  <p class="lead">名前に使える漢字から、3つの方法で探せます。</p>
+
+  <section class="box" aria-labelledby="h1a">
+    <h2 id="h1a">① 読み、または漢字で探す</h2>
+    <p class="hint">漢字を入れると、名前に使えるか分かります。</p>
+    <div class="inp"><label for="kw" class="vh">読み、または漢字</label><input id="kw" class="field" placeholder="例: はる　／　陽" autocomplete="off" enterkeyhint="search"><button id="kwClear" class="btn" aria-label="入力を消す" hidden>消す</button></div>
+    <div style="height:12px"></div>
+  </section>
+
+  <section class="box" aria-labelledby="h1b">
+    <h2 id="h1b">② イメージから探す</h2>
+    <div class="chips" id="imgs" role="group" aria-labelledby="h1b"></div>
+    <div class="chips" id="imgs2" role="group" aria-label="ほかのイメージ" hidden></div>
+    <button class="link" id="imgMore" aria-expanded="false" style="margin:-6px 0 4px">ほかのイメージを見る</button>
+  </section>
+
+  <section class="box" aria-labelledby="h1c">
+    <h2 id="h1c">③ 画数で探す</h2>
+    <div class="strokes" id="stp" role="group" aria-labelledby="h1c"></div>
+    <details class="more" id="moreBox">
+      <summary>その他の条件<span id="moreN"></span></summary>
+      <div class="sub">
+        <h3>画数を細かく指定</h3>
+        <div class="range"><input id="smin" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の下限"><span>画 〜</span><input id="smax" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の上限"><span>画</span></div>
+        <h3>漢字の種類</h3>
+        <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label><label class="check"><input type="checkbox" id="cVar">旧字体など</label></div>
+        <h3>読みの種類（①で読みを入れたとき）</h3>
+        <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">名前での読み（名のり）だけ</option></select>
+        <h3>意味のことば</h3>
+        <input id="mean" class="field" placeholder="例: 光、水" autocomplete="off">
+        <h3>習う学年</h3>
+        <div class="chips" id="grades"></div>
+        <h3>表示</h3>
+        <div class="chips"><label class="check"><input type="checkbox" id="undec">まだ選んでいない字だけ</label></div>
+        <select id="sort" class="field" aria-label="並び順"><option value="st">画数の少ない順</option><option value="yomi">読みの五十音順</option></select>
+        <p><button class="btn" id="resetAll">条件をすべて外す</button></p>
+      </div>
+    </details>
+  </section>
+</div>
+
+<div id="msg" aria-live="polite"></div>
+<div class="stick" id="stick">
+  <span class="cnt" id="cnt" aria-live="polite">読み込み中…</span>
+  <div class="act" id="act"></div>
+  <button class="up" id="bUp">条件を変える</button>
+</div>
+<main>
+  <div class="grid" id="grid"></div>
+  <div id="more"></div>
+</main>
+<nav class="bar" aria-label="候補"><button id="bList" class="btn primary">候補を見る（0字）</button></nav>
+<div id="toast" role="status"></div>
+
+<!-- 字の詳細 -->
+<div id="sDetail" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="panel">
+  <div class="ph"><h2 id="dTitle">字の詳細</h2><button class="btn" data-close>閉じる</button></div>
+  <div id="dBody"></div>
+</div></div>
+
+<!-- 候補 -->
+<div id="sList" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lTitle"><div class="panel">
+  <div class="ph"><h2 id="lTitle">わたしの候補</h2><button class="btn" data-close>閉じる</button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-t="k">候補 <span id="cK">0</span></button><button role="tab" data-t="h">迷い中 <span id="cH">0</span></button><button role="tab" data-t="x">表示しない <span id="cX">0</span></button></div>
+  <div id="lBody"></div>
+  <div id="lShare" hidden>
+    <p class="note" style="margin-top:14px">候補と迷い中の字、メモを家族に送れます。</p>
+    <button id="bShare" class="btn primary" style="width:100%">家族に送る</button>
+  </div>
+</div></div>
+
+<!-- 送る -->
+<div id="sShare" class="sheet" role="dialog" aria-modal="true" aria-labelledby="hTitle"><div class="panel">
+  <div class="ph"><h2 id="hTitle">家族に送る</h2><button class="btn" data-close>閉じる</button></div>
+  <p style="margin:0 0 8px">候補と迷い中の字、メモをURLに入れて送ります。内容はサーバーに保存しません。</p>
+  <h3><label for="shName">あなたの名前（受け取った人に表示）</label></h3>
+  <input id="shName" class="field" maxlength="12" placeholder="例: 母、たろう" autocomplete="off">
+  <div style="display:grid;gap:8px;margin-top:14px">
+    <button id="shNative" class="btn primary" hidden>LINEなどで送る</button>
+    <button id="shCopy" class="btn primary">URLをコピーする</button>
+  </div>
+  <p id="shMsg" aria-live="polite" style="min-height:1.6em;margin:6px 0 0"></p>
+  <details class="more"><summary>URLを見る・共有コードを使う</summary>
+    <textarea id="shUrl" class="field" readonly rows="3" aria-label="共有URL"></textarea>
+    <p id="shLen" class="note" aria-live="polite"></p>
+    <button id="shCode" class="btn" style="width:100%">共有コードをコピーする</button>
+    <h3><label for="shIn">受け取った共有コードを開く</label></h3>
+    <textarea id="shIn" class="field" rows="2" placeholder="受け取ったURLまたは共有コードを貼り付け"></textarea>
+    <button id="shOpen" class="btn" style="width:100%;margin-top:8px">開く</button>
+  </details>
+</div></div>
+
+<!-- 受け取り -->
+<div id="sRecv" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rTitle"><div class="panel">
+  <div class="ph"><h2 id="rTitle">届いた候補</h2><button class="btn" data-close>閉じる</button></div>
+  <p class="note" style="margin:0">あなたの候補は、まだ変わっていません。字をタップすると詳しく見られます。</p>
+  <div id="rBody"></div>
+  <div style="display:grid;gap:8px;margin-top:14px">
+    <button id="rMerge" class="btn primary">自分の候補に追加する</button>
+    <p class="note" style="margin:0">今の候補は残したまま、届いた字を足します。</p>
+  </div>
+</div></div>
+
+<!-- このサイトについて -->
+<div id="sAbout" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="panel about">
+  <div class="ph"><h2 id="aTitle">このサイトについて</h2><button class="btn" data-close>閉じる</button></div>
+  <p>名前に使える漢字は、常用漢字（文化庁「常用漢字表」2,136字）と人名用漢字（戸籍法施行規則 別表第三）です。旧字体などを含めて3,000字を収録しています。</p>
+  <p>画数・読み・名のりは KANJIDIC2 © Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA）。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
+  <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。</p>
+  <p>「イメージから探す」の字は、このサイトで選んだ例です。そのイメージに合う字をすべて含むものではありません。</p>
+  <p>候補は、この端末のブラウザにだけ保存されます。</p>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const HAN=/\p{Script=Han}/u, HANG=/\p{Script=Han}/gu;
+const LABEL={k:'候補',h:'迷い中',x:'表示しない'};
+const IMG=[
+ ['光・明るい','光明輝照晴陽昭朗昌晟暉洸煌熙燦燿瑛皓耀晃旭晄'],
+ ['空・太陽','空天宙宇昊穹晴陽旭昇晏雲'],
+ ['水・海','海水洋波湊港川河泉湖潮汐渚澪凪灘浬滉洸瀬航湘汀浜雫'],
+ ['花・草木','花華咲桜梅椿菜葵葉芽萌苑樹森林楓桂梓柚椛蓮菫茉莉蘭稔穂'],
+ ['季節','春夏秋冬季旬椛楓桜梅雪暖涼'],
+ ['やさしい・愛','愛優恵慈仁温暖柔篤惇彬寧心慕恩和'],
+ ['美しい','美麗佳雅綺絢琳瑶珠玲彩華淑媛'],
+ ['強い・勇気','強勇剛健武毅猛雄豪壮烈力威虎龍竜赳'],
+ ['月・星','月星昴彗奎斗皐朔宵'],
+ ['色','紅藍碧翠緑青白朱茜紫彩虹'],
+ ['宝石・玉','玉珠瑠璃琥珀翠瑛琳瑶環'],
+ ['かしこい','賢知智聡慧叡哲悟敏怜俐理学覚'],
+ ['希望・未来','希望夢願祈未来志翔叶'],
+ ['大きい・広い','大広宏弘浩洋泰太悠裕豊博寛恢遼紘'],
+ ['音・歌','音歌楽響奏律琴詩唄鈴弦絃笙謡吟韻'],
+ ['まっすぐ・誠実','誠真直実信正貞忠義廉純素'],
+ ['おだやか・和','和穏安寧静泰平康凪靖柔悠'],
+ ['飛ぶ・つばさ','飛翔羽翼鳳鳥鶴颯舞'],
+].map(([label,cs],i)=>({id:'i'+i,label,set:new Set(cs)}));
+const IMG_FIRST=8;
+const STP=[['','すべて'],['a','1〜5',1,5],['b','6〜10',6,10],['c','11〜15',11,15],['d','16〜',16,99]];
+const DEF_F=()=>({kw:'',img:'',stp:'',smin:'',smax:'',joyo:true,jin:true,vari:false,ys:'all',mean:'',grades:[],undec:false,sort:'st'});
+let ALL=[],BYC=new Map(),ORD={},VIEW=[],shown=0,LOOK=null;
+let S={marks:{},order:[],memo:{},name:'',f:DEF_F()};
+let RECV=null;
+const PAGE=80;
+
+/* ---------- 保存 ---------- */
+function save(){ try{localStorage.setItem('kn2',JSON.stringify(S))}catch(e){} }
+function load(){ try{
+  let t=localStorage.getItem('kn2'), o=t?JSON.parse(t):null;
+  if(!o){ const t1=localStorage.getItem('kn1'); if(t1){const p=JSON.parse(t1); o={marks:p.marks,memo:p.memo}} }
+  if(o) S={marks:o.marks||{},order:o.order||Object.keys(o.marks||{}),memo:o.memo||{},name:o.name||'',f:Object.assign(DEF_F(),o.f||{})};
+}catch(e){} }
+
+/* ---------- データ ---------- */
+const kunDisp=k=>k.replace(/\.(.*)$/,'($1)').replace(/-/g,'');
+async function init(){
+  load();
+  const d=window.__KANJI__||await (await fetch('data/kanji.json')).json();
+  ALL=d.map((x,i)=>{x.i=i;x.ja=x.meaning_ja||'';x.on=x.on||[];x.kun=x.kun||[];x.nanori=x.nanori||[];
+    x.onH=x.on.map(hira);x.kunH=x.kun.map(k=>hira(k).replace(/[.\-]/g,''));x.nanH=x.nanori.map(hira);
+    x.key=(x.onH[0]||x.kunH[0]||x.nanH[0]||'ん');return x});
+  ALL.forEach(x=>BYC.set(x.c,x));
+  ORD.st=[...ALL].sort((a,b)=>a.strokes-b.strokes||a.i-b.i);
+  ORD.yomi=[...ALL].sort((a,b)=>a.key.localeCompare(b.key,'ja')||a.strokes-b.strokes);
+  buildControls(); syncForm(); applyFilter(); updateCounts();
+  handleHash(); window.addEventListener('hashchange',handleHash);
+}
+
+/* ---------- 条件 ---------- */
+function otherCount(){const f=S.f,d=DEF_F();let n=0;
+  if(f.smin||f.smax)n++; if(f.joyo!==d.joyo||f.jin!==d.jin||f.vari!==d.vari)n++; if(f.ys!=='all')n++; if(f.mean.trim())n++; if(f.grades.length)n++; if(f.undec)n++; return n}
+function readingOf(x,y){
+  if(y){ const groups=S.f.ys==='on'?[[x.on,x.onH]]:S.f.ys==='kun'?[[x.kun,x.kunH]]:S.f.ys==='nan'?[[x.nanori,x.nanH]]:[[x.kun,x.kunH],[x.nanori,x.nanH],[x.on,x.onH]];
+    for(const [o,h] of groups){const i=h.findIndex(v=>v.includes(y)); if(i>=0)return o===x.kun?kunDisp(o[i]):o[i];} }
+  return [x.on[0],x.kun[0]&&kunDisp(x.kun[0])].filter(Boolean).join('・')||(x.nanori[0]||'');
+}
+let Y='';
+function applyFilter(){
+  const f=S.f, kw=f.kw.trim(); const msg=[]; LOOK=null; Y='';
+  if(HAN.test(kw)){
+    const cs=[...new Set(kw.match(HANG))]; const ok=cs.filter(c=>BYC.has(c)), ng=cs.filter(c=>!BYC.has(c));
+    LOOK=cs; VIEW=ok.map(c=>BYC.get(c));
+    ok.forEach(c=>{const x=BYC.get(c); if(cs.length<=3) msg.push(['ok',`「${c}」は名前に使えます（${x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':'人名用漢字・'+(x.variant_of||'')+'の旧字体など'}）。`])});
+    if(cs.length>3&&ok.length) msg.push(['ok',`入力した${cs.length}字のうち${ok.length}字は名前に使えます。`]);
+    if(ng.length) msg.push(['ng',`「${ng.join('」「')}」は名前に使えません。常用漢字にも人名用漢字にも入っていない字です。`]);
+    msg.push(['',`漢字を入力している間は、イメージや画数の条件は使いません。`]);
+  } else {
+    const y=hira(kw).replace(/[^ぁ-ゖー]/g,''); Y=y;
+    if(kw&&!y) msg.push(['ng','読みは、ひらがなかカタカナで入力してください。']);
+    const img=f.img?IMG.find(g=>g.id===f.img)?.set:null;
+    const sp=STP.find(s=>s[0]===f.stp); let lo=sp&&sp[2]||0, hi=sp&&sp[3]||999;
+    if(f.smin)lo=+f.smin; if(f.smax)hi=+f.smax;
+    const m=f.mean.trim();
+    VIEW=(ORD[f.sort]||ORD.st).filter(x=>{
+      if(img){ if(!img.has(x.c))return false; }
+      else { if(x.cat==='joyo'&&!f.joyo)return false; if(x.cat==='jinmei'&&!f.jin)return false; if(x.cat==='jinmei_variant'&&!f.vari)return false; }
+      if(x.strokes<lo||x.strokes>hi)return false;
+      if(y){const a=f.ys==='on'?x.onH:f.ys==='kun'?x.kunH:f.ys==='nan'?x.nanH:[...x.onH,...x.kunH,...x.nanH]; if(!a.some(v=>v.includes(y)))return false}
+      if(m&&!x.ja.includes(m))return false;
+      if(f.grades.length&&!(x.grade!=null&&f.grades.includes(x.grade)))return false;
+      const st=S.marks[x.c]; if(st==='x')return false; if(f.undec&&st)return false;
+      return true;
+    });
+  }
+  $('#msg').innerHTML=msg.map(([c,t])=>`<p class="${c}">${esc(t)}</p>`).join('');
+  shown=0; $('#grid').innerHTML=''; renderMore(); renderActive();
+}
+function renderActive(){
+  const f=S.f, a=[];
+  if(f.kw.trim()) a.push([HAN.test(f.kw)?'漢字: '+f.kw.trim():'読み: '+f.kw.trim(),()=>{f.kw=''}]);
+  if(f.img) a.push(['イメージ: '+IMG.find(g=>g.id===f.img).label,()=>{f.img=''}]);
+  if(f.stp) a.push([STP.find(s=>s[0]===f.stp)[1]+'画',()=>{f.stp=''}]);
+  const n=otherCount(); if(n) a.push([`その他の条件 ${n}件`,()=>{const s=f.sort;S.f=Object.assign(DEF_F(),{kw:f.kw,img:f.img,stp:f.stp,sort:s})}]);
+  $('#act').innerHTML=a.map((v,i)=>`<button data-i="${i}" aria-label="${esc(v[0])}の条件を外す">${esc(v[0])} ✕</button>`).join('');
+  $('#act').onclick=e=>{const b=e.target.closest('button'); if(!b)return; a[+b.dataset.i][1](); save(); syncForm(); applyFilter();};
+  $('#cnt').textContent=a.length?`${VIEW.length.toLocaleString()}字`:`全${VIEW.length.toLocaleString()}字を表示中`;
+  $('#moreN').textContent=n?`（${n}件を指定中）`:'';
+}
+function cellHTML(x){
+  const m=S.marks[x.c]; const r=readingOf(x,Y);
+  return `<button class="cell" data-c="${esc(x.c)}" ${m?`data-m="${m}"`:''} aria-label="${esc(x.c)}、${x.strokes}画、${esc(r)}${m?'、'+LABEL[m]:''}">${m?`<span class="m" aria-hidden="true">${LABEL[m]}</span>`:''}<span class="c kj" aria-hidden="true">${esc(x.c)}</span><span class="s" aria-hidden="true">${x.strokes}画</span><span class="r" aria-hidden="true">${esc(r)}</span></button>`;
+}
+function renderMore(){
+  const end=Math.min(shown+PAGE,VIEW.length); let h=''; for(let i=shown;i<end;i++)h+=cellHTML(VIEW[i]);
+  $('#grid').insertAdjacentHTML('beforeend',h); shown=end;
+  const mo=$('#more');
+  if(!VIEW.length&&!LOOK){ mo.innerHTML='<div class="empty"><p>条件に合う字がありません。</p><button class="btn" id="emptyReset">条件をすべて外す</button></div>'; $('#emptyReset').onclick=resetAll; }
+  else mo.textContent=shown<VIEW.length?'続きを読み込み中…':'';
+}
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&shown<VIEW.length)renderMore()},{rootMargin:'800px'}).observe($('#more'));
+function refreshCell(c){ const el=$(`#grid .cell[data-c="${CSS.escape(c)}"]`); const x=BYC.get(c); if(el&&x) el.outerHTML=cellHTML(x); }
+function updateCounts(){
+  const c={k:0,h:0,x:0}; for(const v of Object.values(S.marks)) c[v]++;
+  $('#bList').textContent=`候補を見る（${c.k}字${c.h?'・迷い中 '+c.h+'字':''}）`;
+  $('#cK').textContent=c.k; $('#cH').textContent=c.h; $('#cX').textContent=c.x;
+  return c;
+}
+
+/* ---------- 入力部品 ---------- */
+function buildControls(){
+  const chip=g=>`<button class="chip" data-img="${g.id}" aria-pressed="false">${esc(g.label)}</button>`;
+  $('#imgs').innerHTML=IMG.slice(0,IMG_FIRST).map(chip).join(''); $('#imgs2').innerHTML=IMG.slice(IMG_FIRST).map(chip).join('');
+  $('#stp').innerHTML=STP.map(s=>`<button class="chip" data-stp="${s[0]}" aria-pressed="false" aria-label="${s[0]?s[1]+'画':'画数すべて'}">${s[1]}</button>`).join('');
+  $('#grades').innerHTML=[1,2,3,4,5,6].map(g=>`<label class="check"><input type="checkbox" value="${g}">小${g}</label>`).join('')+'<label class="check"><input type="checkbox" value="8">中学以上</label>';
+}
+function syncForm(){ const f=S.f;
+  $('#kw').value=f.kw; $('#kwClear').hidden=!f.kw;
+  $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.img===f.img)));
+  if(f.img&&IMG.findIndex(g=>g.id===f.img)>=IMG_FIRST){ $('#imgs2').hidden=false; $('#imgMore').hidden=true; }
+  $$('[data-stp]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stp===f.stp&&!(f.smin||f.smax))));
+  $('#smin').value=f.smin; $('#smax').value=f.smax; $('#cJoyo').checked=f.joyo; $('#cJin').checked=f.jin; $('#cVar').checked=f.vari;
+  $('#ys').value=f.ys; $('#mean').value=f.mean; $('#undec').checked=f.undec; $('#sort').value=f.sort;
+  $$('#grades input').forEach(i=>i.checked=f.grades.includes(+i.value));
+}
+function changed(){ save(); syncForm(); applyFilter(); }
+$('#kw').addEventListener('input',e=>{S.f.kw=e.target.value; $('#kwClear').hidden=!S.f.kw; save(); applyFilter();});
+$('#kw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur(); $('#stick').scrollIntoView({behavior:'smooth'});}});
+$('#kwClear').addEventListener('click',()=>{S.f.kw=''; changed(); $('#kw').focus();});
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-img]'); if(g){S.f.img=S.f.img===g.dataset.img?'':g.dataset.img; changed();}
+  const s=e.target.closest('[data-stp]'); if(s){S.f.stp=s.dataset.stp; S.f.smin=''; S.f.smax=''; changed();}
+});
+$('#imgMore').addEventListener('click',e=>{$('#imgs2').hidden=false; e.target.hidden=true; $('#imgs2 button').focus();});
+$('#smin').addEventListener('input',e=>{S.f.smin=e.target.value; S.f.stp=''; save(); syncForm(); applyFilter();});
+$('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; save(); syncForm(); applyFilter();});
+[['#cJoyo','joyo'],['#cJin','jin'],['#cVar','vari'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
+$('#ys').addEventListener('change',e=>{S.f.ys=e.target.value; changed();});
+$('#sort').addEventListener('change',e=>{S.f.sort=e.target.value; changed();});
+$('#mean').addEventListener('input',e=>{S.f.mean=e.target.value; save(); applyFilter();});
+$('#grades').addEventListener('change',()=>{S.f.grades=$$('#grades input:checked').map(i=>+i.value); changed();});
+function resetAll(){ const s=S.f.sort; S.f=DEF_F(); S.f.sort=s; changed(); }
+$('#resetAll').addEventListener('click',resetAll);
+$('#bUp').addEventListener('click',()=>{ scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>$('#kw').focus({preventScroll:true}),400); });
+
+/* ---------- シート（重ねて開ける） ---------- */
+const stack=[];
+function openSheet(id){ const s=$(id); if(stack.some(o=>o.s===s))return; stack.push({s,back:document.activeElement}); s.style.zIndex=20+stack.length; s.classList.add('open'); document.body.style.overflow='hidden'; s.querySelector('[data-close]').focus(); }
+function closeTop(){ const o=stack.pop(); if(!o)return; o.s.classList.remove('open'); if(!stack.length)document.body.style.overflow=''; onClose(o.s.id); if(o.back&&document.contains(o.back))o.back.focus(); }
+document.addEventListener('click',e=>{ if(e.target.matches('[data-close]')||e.target.classList.contains('sheet'))closeTop(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeTop(); });
+let dirty=false;
+function onClose(id){
+  if(id==='sDetail'){ if(stack.some(o=>o.s.id==='sList'))renderList(); if(stack.some(o=>o.s.id==='sRecv'))renderRecv(); if(dirty&&!stack.length){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);} }
+  if(id==='sList'&&dirty){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);}
+  if(id==='sRecv'){ RECV=null; clearHash(); }
+}
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3200); }
+
+/* ---------- 判定 ---------- */
+function setMark(c,v){
+  if(v){ S.marks[c]=v; S.order=S.order.filter(k=>k!==c); S.order.push(c); }
+  else { delete S.marks[c]; S.order=S.order.filter(k=>k!==c); }
+  save(); updateCounts(); refreshCell(c); dirty=true;
+}
+
+/* ---------- 字の詳細 ---------- */
+let NAV=[],NI=0;
+$('#grid').addEventListener('click',e=>{ const b=e.target.closest('.cell'); if(!b)return; const list=VIEW.map(x=>x.c); openDetail(list,list.indexOf(b.dataset.c)); });
+function openDetail(list,i){ NAV=list; NI=Math.max(0,i); renderDetail(); openSheet('#sDetail'); }
+function renderDetail(){
+  const c=NAV[NI], x=BYC.get(c); if(!x)return; const m=S.marks[c];
+  const kind=x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':`人名用漢字（「${x.variant_of}」の旧字体など）`;
+  const vars=ALL.filter(v=>v.variant_of===c&&v.c!==c).map(v=>v.c);
+  const nan=x.nanori.slice(0,8).join('・')+(x.nanori.length>8?` ほか${x.nanori.length-8}`:'');
+  const rows=[['意味',x.ja+(x.meaning_ja_conf==='低'?'（要確認）':'')],['音読み',x.on.join('・')||'—'],['訓読み',x.kun.map(kunDisp).join('・')||'—'],['名のり',nan||'—'],['画数',x.strokes+'画'],['種類',kind]];
+  if(x.old)rows.push(['旧字体',x.old]); if(vars.length)rows.push(['旧字体など',vars.join(' ')]);
+  if(x.grade&&x.grade<=6)rows.push(['学年','小学'+x.grade+'年']); else if(x.grade===8)rows.push(['学年','中学以上']);
+  $('#dTitle').textContent=NAV.length>1?`字の詳細（${NI+1} / ${NAV.length}）`:'字の詳細';
+  $('#dBody').innerHTML=`<p class="big kj" aria-label="${esc(c)}">${esc(c)}</p>
+   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+   <div class="marks" role="group" aria-label="この字をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${v==='k'?'候補に入れる':LABEL[v]}${m===v?'<br><small>選択中</small>':''}</button>`).join('')}</div>
+   ${NAV.length>1?`<div class="nav"><button class="btn" id="dPrev" ${NI===0?'disabled':''}>‹ 前の字</button><button class="btn" id="dNext" ${NI>=NAV.length-1?'disabled':''}>次の字 ›</button></div>`:''}
+   <h3><label for="dMemo">メモ（家族に送るときに一緒に届きます）</label></h3><textarea id="dMemo" class="field" maxlength="80" placeholder="例: おじいちゃんの名前から一字">${esc(S.memo[c]||'')}</textarea>`;
+  $('#dBody .marks').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const v=b.dataset.v; setMark(c,S.marks[c]===v?undefined:v); renderDetail(); $(`#dBody .marks [data-v="${v}"]`).focus(); toast(!S.marks[c]?`「${c}」の選択を外しました`:v==='k'?`「${c}」を候補に入れました`:v==='h'?`「${c}」を迷い中にしました`:`「${c}」を一覧に出さないようにしました`);};
+  const p=$('#dPrev'),n=$('#dNext');
+  if(p)p.onclick=()=>{NI--; renderDetail(); ($('#dPrev:not(:disabled)')||$('#dNext')).focus();};
+  if(n)n.onclick=()=>{NI++; renderDetail(); ($('#dNext:not(:disabled)')||$('#dPrev')).focus();};
+  $('#dMemo').oninput=e=>{const v=e.target.value.trim(); if(v)S.memo[c]=v; else delete S.memo[c]; save();};
+  $('#sDetail .panel').scrollTop=0;
+}
+
+/* ---------- 候補 ---------- */
+let tab='k';
+function listOf(t){ return S.order.filter(c=>S.marks[c]===t); }
+function itemHTML(c,memo){ const x=BYC.get(c)||{on:[],kun:[]}; return `<button class="item" data-open="${esc(c)}"><span class="c kj" aria-hidden="true">${esc(c)}</span><span><b>${esc(c)}</b>　${x.strokes||'?'}画　<small>${esc(readingOf(x,''))}</small>${esc(x.ja||'')}${memo?`<br><span class="memo">メモ: ${esc(memo)}</span>`:''}</span></button>`; }
+function renderList(){
+  const c=updateCounts();
+  $$('#sList .tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
+  const cs=listOf(tab);
+  const empty={k:'まだありません。一覧の字をタップして「候補に入れる」を押すと、ここに並びます。',h:'まだありません。決めきれない字は「迷い中」にしておけます。',x:'まだありません。「表示しない」にした字は一覧に出なくなり、ここで戻せます。'}[tab];
+  $('#lBody').innerHTML=cs.length?cs.map(k=>itemHTML(k,S.memo[k])).join(''):`<p class="note">${empty}</p>`;
+  $('#lShare').hidden=!(c.k+c.h);
+}
+$('#bList').addEventListener('click',()=>{ tab='k'; renderList(); openSheet('#sList'); });
+$('#sList .tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b){tab=b.dataset.t; renderList();}});
+$('#lBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]'); if(b){const l=listOf(tab); openDetail(l,l.indexOf(b.dataset.open));}});
+
+/* ---------- 送る（URLに状態を入れる） ---------- */
+const b64u=u8=>{let s='';u8.forEach(v=>s+=String.fromCharCode(v));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4)t+='='; const s=atob(t); return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function pipe(u8,C){ const s=new Blob([u8]).stream().pipeThrough(new C('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+async function encodeState(){
+  const k=listOf('k'), h=listOf('h'), m={}; [...k,...h].forEach(c=>{if(S.memo[c])m[c]=S.memo[c]});
+  const o={v:2,n:S.name||'',k:k.join(''),h:h.join(''),m};
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(typeof CompressionStream==='function'){ try{return 'z.'+b64u(await pipe(raw,CompressionStream))}catch(e){} }
+  return 'r.'+b64u(raw);
+}
+async function decodeState(code){
+  code=code.trim(); const i=code.indexOf('#s='); if(i>=0)code=code.slice(i+3); const kind=code.slice(0,2), body=code.slice(2);
+  let u8=unb64u(body); if(kind==='z.')u8=await pipe(u8,DecompressionStream); else if(kind!=='r.')throw new Error('共有コードの形式が違います');
+  const o=JSON.parse(new TextDecoder().decode(u8));
+  const arr=v=>Array.isArray(v)?v:typeof v==='string'?[...v.matchAll(/\p{Script=Han}[︀-️\u{E0100}-\u{E01EF}]?/gu)].map(a=>a[0]):[];
+  if(o.v!==1&&o.v!==2)throw new Error('対応していない版です');
+  const ok=c=>typeof c==='string'&&BYC.has(c);
+  const memo={}; Object.entries(o.m||{}).forEach(([c,t])=>{if(ok(c)&&typeof t==='string')memo[c]=t.slice(0,80)});
+  return {n:typeof o.n==='string'?o.n.slice(0,12):'',k:arr(o.k).filter(ok),h:arr(o.h).filter(ok),m:memo};
+}
+let URLNOW='',CODENOW='';
+async function refreshShare(){
+  CODENOW=await encodeState(); URLNOW=location.href.split('#')[0]+'#s='+CODENOW; $('#shUrl').value=URLNOW;
+  const n=URLNOW.length; $('#shLen').textContent=n>2000?`URLが${n}文字あります。長いと途中で切れるアプリがあります。メモを短くするか、迷い中の字を減らしてください。`:`URLの長さ: ${n}文字`;
+  $('#shLen').className=n>2000?'warn':'note';
+}
+$('#bShare').addEventListener('click',async()=>{ $('#shName').value=S.name; $('#shMsg').textContent=''; $('#shNative').hidden=!navigator.share; await refreshShare(); openSheet('#sShare'); });
+$('#shName').addEventListener('input',e=>{S.name=e.target.value.trim(); save(); refreshShare();});
+async function copyText(t){ try{await navigator.clipboard.writeText(t); return true}catch(e){ return false } }
+$('#shCopy').addEventListener('click',async()=>{ const ok=await copyText(URLNOW); $('#shMsg').textContent=ok?'URLをコピーしました。LINEやメールに貼り付けて送ってください。':'コピーできませんでした。「URLを見る」を開き、欄を長押ししてコピーしてください。'; });
+$('#shCode').addEventListener('click',async()=>{ const ok=await copyText(CODENOW); $('#shMsg').textContent=ok?'共有コードをコピーしました。':'コピーできませんでした。'; });
+$('#shNative').addEventListener('click',async()=>{ try{ await navigator.share({title:'名前の漢字の候補',text:(S.name?S.name+'から':'')+'名前の漢字の候補です',url:URLNOW}); }catch(e){ if(e.name!=='AbortError')$('#shMsg').textContent='送れませんでした。「URLをコピーする」を使ってください。'; } });
+$('#shOpen').addEventListener('click',async()=>{ try{ const o=await decodeState($('#shIn').value); closeTop(); closeTop(); showRecv(o); }catch(e){ $('#shMsg').textContent='開けませんでした: '+e.message; } });
+
+/* ---------- 受け取り ---------- */
+function clearHash(){ if(location.hash.startsWith('#s=')) try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){} }
+async function handleHash(){ if(!location.hash.startsWith('#s='))return; try{ showRecv(await decodeState(location.hash)); }catch(e){ toast('届いたURLを読み取れませんでした'); } }
+function showRecv(o){ RECV=o; renderRecv(); openSheet('#sRecv'); }
+function renderRecv(){
+  const o=RECV; if(!o)return;
+  $('#rTitle').textContent=o.n?`${o.n}から届いた候補`:'届いた候補';
+  const sec=(t,cs)=>cs.length?`<h3>${t}（${cs.length}字）</h3>`+cs.map(c=>itemHTML(c,o.m[c])).join(''):'';
+  $('#rBody').innerHTML=(sec('候補',o.k)+sec('迷い中',o.h))||'<p>字が入っていませんでした。</p>';
+  $('#rMerge').hidden=!(o.k.length+o.h.length);
+}
+$('#rBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]'); if(b&&RECV){const l=[...RECV.k,...RECV.h]; openDetail(l,l.indexOf(b.dataset.open));}});
+$('#rMerge').addEventListener('click',()=>{
+  const o=RECV; let nk=0,nh=0;
+  o.k.forEach(c=>{ if(S.marks[c]!=='k'){ setMark(c,'k'); nk++; } });
+  o.h.forEach(c=>{ if(!S.marks[c]){ setMark(c,'h'); nh++; } });
+  Object.entries(o.m).forEach(([c,t])=>{ const mine=S.memo[c]; if(!mine)S.memo[c]=t; else if(!mine.includes(t))S.memo[c]=(mine+' / '+(o.n||'家族')+': '+t).slice(0,160); });
+  save(); closeTop(); const y=scrollY; applyFilter(); scrollTo(0,y);
+  toast(nk+nh?`候補に${nk}字${nh?`、迷い中に${nh}字`:''}を追加しました`:'すでに全部、自分の候補に入っていました');
+});
+
+$('#bAbout').addEventListener('click',()=>openSheet('#sAbout'));
+init().catch(e=>{ $('#cnt').textContent='データを読み込めませんでした: '+e.message; });
+</script>
+</body>
+</html>
