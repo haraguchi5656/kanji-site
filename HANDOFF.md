@@ -30,6 +30,8 @@
   - 同じアカウントにするには、2 つのサイトを同じ独自ドメインの下に置く必要がある（パスキーはドメインに縛られる）。
 - 公開の形を Cloudflare Pages から Workers（静的ファイル＋ Worker）＋ D1 に変えた。公開先は https://kanji-namer.game-mock.workers.dev 。
 - 中身と守りは README の「ログインと保存」。`kanji-namer.pages.dev`（Pages）は古い入口。
+- Worker `kanji-namer` を Workers Builds で GitHub につないだ（`main`・`npm run deploy`。API トークンは game-mock と同じ「Workers Builds」）。
+- 確かめたこと：`tests/account.e2e.mjs` が手元と公開先の両方で 19 項目すべて PASS。公開先で作った試験の記録は D1 から消した。
 - 広告（AdSense）には独自ドメインが要る。独自ドメインに移すと、それまでに作られたパスキーは使えなくなる（引き継ぎコードでは移せる）。公開を広げる前にドメインを決めるのがよい。
 
 ## 1. 目的と決定事項
