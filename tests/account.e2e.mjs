@@ -67,6 +67,7 @@ try {
   await synced(A.page);
   ok('A: 始めると端末の候補が記録に入る', (await server(A.page)) === '陽k', await server(A.page));
   const code = await A.page.textContent('#acOut');
+  ok('A: 下のボタンが記録の名前になる', (await A.page.textContent('#bFam')) === '試験家', await A.page.textContent('#bFam'));
   ok('A: 始めた時から合言葉がある', /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), code);
 
   await A.page.click('#acPkNew');
@@ -114,7 +115,9 @@ try {
   // ---- 端末 C: 合言葉を打って入る → 作り直す ----
   const C = await device(browser);
   await openWith(C.page, {});
-  await openAcct(C.page);
+  ok('C: 下に「家族で使う」がある', (await C.page.textContent('#bFam')) === '家族で使う' && await C.page.isVisible('#bFam'));
+  await C.page.click('#bFam');
+  await C.page.waitForSelector('#sAcct.open');
   await C.page.fill('#acCode', code.toLowerCase().replace(/-/g, ' '));
   await C.page.click('#acJoin button');
   await titled(C.page, '試験家 の記録');
