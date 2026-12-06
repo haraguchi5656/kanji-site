@@ -134,10 +134,11 @@ details.kd>summary{min-height:40px;display:flex;align-items:center;color:var(--a
 .tabbar button[aria-current=page]{color:var(--accent);font-weight:700}
 
 /* ---- 重ねる画面 ---- */
-.sheet{position:fixed;inset:0;display:none;background:rgba(0,0,0,.45)}
+.sheet{position:fixed;inset:0;display:none;background:rgba(0,0,0,.45);overscroll-behavior:contain}
 .sheet.open{display:block}
-.panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
-.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+/* 高さは vh でなく重ねた画面（見えている所）に対して決める。iPhone の vh はアドレス欄を畳んだ高さなので、上が画面の外に出る */
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 12px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:16px 16px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.ph{position:sticky;top:-12px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-12px -16px 4px;padding:12px 16px 8px;background:var(--bg);border-radius:16px 16px 0 0}
 .ph h2{margin:0;font-size:19px}
 .panel h3{margin:14px 0 4px;font-size:16px;color:var(--sub)}
 .big{font-size:104px;line-height:1.15;text-align:center;margin:0}
