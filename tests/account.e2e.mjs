@@ -140,6 +140,17 @@ try {
   await C.page.click('#tabE');
   await C.page.click('#ex_noname');
   await C.page.click('#ex_unclear');
+  await C.page.click('#exSt [data-exs="4"]');
+  await C.page.click('#exSt [data-exs="29"]');
+  await C.page.click('#exStList summary');
+  const st = await C.page.evaluate(() => [document.querySelector('#exStList summary').textContent, document.querySelectorAll('#exStList [data-see]').length, document.querySelector('#exStList details').open]);
+  ok('C: 画数で除外した字を見られる（4画 77字＋29画 1字）', st[0].includes('78字') && st[1] === 78 && st[2], String(st));
+  await C.page.click('#exStList [data-see="鬱"]');
+  await C.page.waitForSelector('#sDetail.open');
+  ok('C: 除外した字を押すと詳細が出る', (await C.page.textContent('#dBody')).includes("29画"));
+  await closeAll(C.page);
+  ok('C: 詳細を閉じても一覧は開いたまま', await C.page.evaluate(() => document.querySelector('#exStList details').open));
+  await C.page.click('#exStClear');
   await C.page.click('#tabC');
   await C.page.waitForSelector('#sync:not([hidden])', { timeout: 5000 }).catch(() => {});
   ok('C: 上に「家族で使う」がある', (await C.page.textContent('#sync')).includes('家族で使う'));

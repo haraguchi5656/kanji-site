@@ -219,6 +219,7 @@ textarea.field{min-height:88px}
       <h2 id="exStH">画数</h2>
       <p class="note" style="margin:0 0 8px">押した画数の字を除外します（数字の下は字の数）。</p>
       <div class="strk" id="exSt"></div>
+      <div id="exStList"></div>
       <p><button class="btn wide" id="exStClear">画数の除外をすべて外す</button></p>
     </section>
     <section class="sec" aria-labelledby="exOneH">
@@ -648,11 +649,14 @@ function renderDetail(){
 function listOf(t){ return S.order.filter(c=>S.marks[c]===t); }
 function itemHTML(c,memo){ const x=BYC.get(c)||{on:[],kun:[]}; return `<button class="item" data-open="${esc(c)}"><span class="c kj" aria-hidden="true">${esc(c)}</span><span><b>${esc(c)}</b>　${x.strokes||'?'}画　<small>${esc(readingOf(x,''))}</small>${esc(x.ja||'')}${memo?`<br><span class="memo">メモ: ${esc(memo)}</span>`:''}</span></button>`; }
 function exChanged(){ calcEx(); save(); touchEx(); renderEx(); dirty=true; }
+const seeChip=c=>`<button class="kj" data-see="${esc(c)}" aria-label="${esc(c)}の詳細">${esc(c)}</button>`;
 function renderEx(){
   const e=S.ex;
+  const opened=new Set($$('#pE details[data-kd]').filter(d=>d.open).map(d=>d.dataset.kd));  // 描き直しても開いた所は開いたまま
   $('#exTotal').textContent=`${exCount().toLocaleString()}字`;
   $('#exKind').innerHTML=KINDS.map(k=>{ const n=ALL.filter(k.test).length;
-    return `<button class="sw" data-kind="${k.id}" id="ex_${k.id}" aria-pressed="${e[k.id]}"><span class="t">${k.label}<small>${k.note?k.note+'・':''}${n}字（${k.ex}など）${e[k.id]?'を除外中':''}</small></span><span class="k" aria-hidden="true"></span></button>`; }).join('');
+    return `<button class="sw" data-kind="${k.id}" id="ex_${k.id}" aria-pressed="${e[k.id]}"><span class="t">${k.label}<small>${k.note?k.note+'・':''}${n}字（${k.ex}など）${e[k.id]?'を除外中':''}</small></span><span class="k" aria-hidden="true"></span></button>
+      <details class="kd" data-kd="k_${k.id}"><summary>字を見る</summary><div class="kc">${ORD.st.filter(k.test).map(x=>seeChip(x.c)).join('')}</div></details>`; }).join('');
   $('#exBad').innerHTML=BAD.map(b=>{
     const on=e.cats.includes(b.id), n=b.cs.filter(c=>!e.keep.includes(c)).length;
     return `<button class="sw" data-cat="${b.id}" aria-pressed="${on}"><span class="t">${esc(b.label)}<small>${on?`${n}字を除外中`:`${b.cs.length}字`}</small></span><span class="k" aria-hidden="true"></span></button>
@@ -661,10 +665,15 @@ function renderEx(){
   $('#exAdded').innerHTML=e.add.filter(c=>BYC.has(c)).map(c=>`<button class="kj add" data-rm="${esc(c)}" aria-label="${esc(c)}を除外から外す">${esc(c)}</button>`).join('')||'';
   $('#exSt').innerHTML=Object.keys(STC).map(Number).sort((a,b)=>a-b).map(n=>`<button data-exs="${n}" aria-pressed="${e.strokes.includes(n)}" aria-label="${n}画（${STC[n]}字）">${n}<small>${STC[n]}</small></button>`).join('');
   $('#exStClear').hidden=!e.strokes.length;
+  const sn=e.strokes.reduce((a,n)=>a+(STC[n]||0),0);
+  $('#exStList').innerHTML=e.strokes.length?`<details class="kd" data-kd="st"><summary>除外した字を見る（${sn.toLocaleString()}字）</summary>${e.strokes.map(n=>`<h3>${n}画（${STC[n]||0}字）</h3><div class="kc">${ORD.st.filter(x=>x.strokes===n).map(x=>seeChip(x.c)).join('')}</div>`).join('')}<p class="note">字を押すと詳細が出ます。「候補」に入れた字は、除外に当たっても出ます。</p></details>`:'';
   const xs=listOf('x');
   $('#exOneN').textContent=xs.length?`（${xs.length}字）`:'';
   $('#exOne').innerHTML=xs.length?xs.map(c=>itemHTML(c,S.memo[c])).join('')+'<p class="note">字を押すと、詳細で「除外」を外せます。</p>':'<p class="note" style="margin:0">字の「除外」を押すと、ここに並びます。</p>';
+  $$('#pE details[data-kd]').forEach(d=>{ if(opened.has(d.dataset.kd))d.open=true; });
 }
+// 「字を見る」の字を押すと詳細（前の字・次の字は同じ欄の中で動く）
+$('#pE').addEventListener('click',e=>{ const b=e.target.closest('[data-see]'); if(!b)return; const l=[...b.closest('details').querySelectorAll('[data-see]')].map(x=>x.dataset.see); openDetail(l,l.indexOf(b.dataset.see)); });
 $('#exBad').addEventListener('click',e=>{
   const sw=e.target.closest('[data-cat]');
   if(sw){ const id=sw.dataset.cat, b=BAD.find(b=>b.id===id), on=S.ex.cats.includes(id);
