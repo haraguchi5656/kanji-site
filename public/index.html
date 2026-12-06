@@ -221,7 +221,7 @@ textarea.field{min-height:88px}
   <p>画数・読み・名のりは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
   <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。</p>
   <p>「イメージから探す」の字は、このサイトで選んだ例です。そのイメージに合う字をすべて含むものではありません。</p>
-  <p>候補は、この端末のブラウザに保存されます。名前を入れて始める（ログインする）と、サーバーにも保存し、機種変更や別の端末でも続きから使えます。パスワードやメールアドレスは使いません。</p>
+  <p>候補は、この端末のブラウザに保存されます。名前を入れて始める（ログインする）と、サーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。機種変更や別の端末でも、合言葉かパスキーで続きから使えます。パスワードやメールアドレスは使いません。</p>
 </div></div>
 
 <script src="vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
@@ -401,6 +401,7 @@ function onClose(id){
   if(id==='sDetail'){ if(stack.some(o=>o.s.id==='sList'))renderList(); if(stack.some(o=>o.s.id==='sRecv'))renderRecv(); if(dirty&&!stack.length){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);} }
   if(id==='sList'&&dirty){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);}
   if(id==='sRecv'){ RECV=null; clearHash(); }
+  if(id==='sAcct') JOIN=null;
 }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3200); }
 
@@ -491,8 +492,10 @@ $('#shNative').addEventListener('click',async()=>{ try{ await navigator.share({t
 $('#shOpen').addEventListener('click',async()=>{ try{ const o=await decodeState($('#shIn').value); closeTop(); closeTop(); showRecv(o); }catch(e){ $('#shMsg').textContent='開けませんでした: '+e.message; } });
 
 /* ---------- 受け取り ---------- */
-function clearHash(){ if(location.hash.startsWith('#s=')) try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){} }
-async function handleHash(){ if(!location.hash.startsWith('#s='))return; try{ showRecv(await decodeState(location.hash)); }catch(e){ toast('届いたURLを読み取れませんでした'); } }
+function clearHash(){ if(/^#[sj]=/.test(location.hash)) try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){} }
+async function handleHash(){
+  if(location.hash.startsWith('#j=')){ JOIN=decodeURIComponent(location.hash.slice(3)); clearHash(); if(READY)openJoin(); return; }
+  if(!location.hash.startsWith('#s='))return; try{ showRecv(await decodeState(location.hash)); }catch(e){ toast('届いたURLを読み取れませんでした'); } }
 function showRecv(o){ RECV=o; renderRecv(); openSheet('#sRecv'); }
 function renderRecv(){
   const o=RECV; if(!o)return;
@@ -512,15 +515,17 @@ $('#rMerge').addEventListener('click',()=>{
 });
 
 /* ---------- ログインと保存 ----------
-   作りはドット絵バトル（game-mock）と同じ: 名前で始める・パスキーで続きから・引き継ぎコードで続きから（移す）・ログアウト。
+   作りはドット絵バトル（game-mock）とほぼ同じ: 名前で始める・パスキーで続きから・ログアウト。
+   違い: 引き継ぎコードの代わりに「家族の合言葉」。合言葉を知っている人は誰でも同じ記録に入り、同じ候補を見て変えられる。
    サーバーは src/index.js。ログインしなくても使える（候補は localStorage の kn2）。ログイン中は候補をサーバーにも置く。
    保存の状態は localStorage の kn2sync: acc（どの記録と合わせたか）・base（最後に受け取った updated_at）・
-   dirty（まだ送っていない字と、その変更の番号）・nameDirty。別の端末が先に書いていたら（409）、サーバーの中身に
-   この端末の未送信の字だけを重ねて送り直す。 */
+   dirty（まだ送っていない字と、その変更の番号）・nameDirty。ほかの人が先に書いていたら（409）、サーバーの中身に
+   この端末の未送信の字だけを重ねて送り直す。画面を出している間は POLL_MS ごとにサーバーの中身を受け取る。 */
 const WA=window.SimpleWebAuthnBrowser||{};
 const PK=!!(WA.browserSupportsWebAuthn&&WA.browserSupportsWebAuthn());
-let ACC=null, API=false;
-let SY={acc:'',base:0,dirty:{},nameDirty:0,gen:0,at:0};
+const POLL_MS=10000;
+let ACC=null, API=false, READY=false, JOIN=null;
+let SY={acc:'',on:false,base:0,dirty:{},nameDirty:0,gen:0,at:0};  // on: ログインしていたか
 function saveSync(){ try{localStorage.setItem('kn2sync',JSON.stringify(SY))}catch(e){} }
 try{ const o=JSON.parse(localStorage.getItem('kn2sync')||'null'); if(o)SY=Object.assign(SY,o); }catch(e){}
 async function api(method,path,body,opt={}){
@@ -530,10 +535,12 @@ async function api(method,path,body,opt={}){
   if(!r.ok||!d){ const er=new Error(d&&d.error||'つながりませんでした'); er.status=d?r.status:-1; er.data=d; throw er; }
   return d;
 }
-function lost(e){  // 別の端末に引き継いだ後など。この端末の候補はそのまま残す
+// ログアウト・ログインが切れた時。どの記録と合わせていたか（SY.acc・base・dirty）は残す:
+// 同じ記録に戻ったら、ほかの人が外した字を端末の古い中身で生き返らせず、離れている間にこの端末で変えた字だけを重ねる
+function forget(){ ACC=null; SY.on=false; SY.at=0; saveSync(); }
+function lost(e){  // ログアウトした後など。この端末の候補はそのまま残す
   if(e.status!==401||!ACC)return false;
-  ACC=null; SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; saveSync(); renderAcctLine();
-  toast('ログインが切れました（別の端末に引き継いだなど）'); return true;
+  forget(); renderAcctLine(); toast('ログインが切れました'); return true;
 }
 const stateData=()=>({v:1,marks:S.marks,order:S.order,memo:S.memo,name:S.name});
 function adopt(d){
@@ -548,11 +555,24 @@ function putLocal(c,L){  // c の印とメモを L（この端末の中身）に
   if(L.memo[c])S.memo[c]=L.memo[c]; else delete S.memo[c];
 }
 function redraw(){ save(); updateCounts(); if(stack.some(o=>o.s.id==='sList'))renderList(); if(!stack.length){ const y=scrollY; applyFilter(); scrollTo(0,y); } else dirty=true; }
+// ほかの人の変更が届いたとき: 変わった字だけを描き直す（一覧を作り直さないので、見ている場所は動かない）
+const snap=()=>({marks:{...S.marks},memo:{...S.memo}});
+function remoteRedraw(b){
+  save(); updateCounts();
+  const ch=[...new Set([...Object.keys(b.marks),...Object.keys(S.marks),...Object.keys(b.memo),...Object.keys(S.memo)])]
+    .filter(c=>b.marks[c]!==S.marks[c]||b.memo[c]!==S.memo[c]);
+  if(!ch.length)return;
+  ch.forEach(c=>{ if(b.marks[c]!==S.marks[c])refreshCell(c); });
+  if(stack.some(o=>o.s.id==='sList'))renderList();
+  const top=stack.length&&stack[stack.length-1].s.id;
+  if(top==='sDetail'&&ch.includes(NAV[NI])&&document.activeElement!==$('#dMemo'))renderDetail();
+  dirty=true;
+}
 // 記録と合わせている端末（SY.acc）なら、ログインの確認が済む前の変更も覚えておく
 function touch(c){ if(!SY.acc)return; SY.dirty[c]=++SY.gen; saveSync(); if(ACC)schedule(); }
 function touchName(){ if(!SY.acc)return; SY.nameDirty=++SY.gen; saveSync(); if(ACC)schedule(); }
 const pending=()=>Object.keys(SY.dirty).length>0||SY.nameDirty>0;
-let pushT=0, busy=false;
+let pushT=0, busy=false, pulling=false;
 function schedule(ms=1200){ clearTimeout(pushT); pushT=setTimeout(push,ms); }
 // サーバーの中身 R を受け取り、この端末で送っていない字だけを重ねる
 function rebase(R){
@@ -576,7 +596,7 @@ async function push(){
         if(SY.nameDirty<=g)SY.nameDirty=0;
         break;
       }catch(e){
-        if(e.status===409&&e.data){ rebase(e.data); redraw(); continue; }
+        if(e.status===409&&e.data){ const b=snap(); rebase(e.data); remoteRedraw(b); continue; }
         if(!lost(e)) schedule(20000);  // 電波が切れたなどは少し後でもう一度
         break;
       }
@@ -586,57 +606,94 @@ async function push(){
 }
 // サーバーの候補を受け取る。この端末で初めてこの記録に入ったときは、端末の候補を記録に足す（上書きしない）
 async function pull(){
-  if(!ACC)return;
-  let R; try{ R=await api('GET','/save'); }catch(e){ lost(e); return; }
-  if(SY.acc!==ACC.id){
-    const L={marks:{...S.marks},order:[...S.order],memo:{...S.memo},name:S.name};
-    SY.acc=ACC.id; SY.dirty={}; SY.nameDirty=0; SY.base=R.updated_at||0;
-    if(R.data){
-      adopt(R.data);
-      let n=0;
-      L.order.forEach(c=>{ if(!L.marks[c]||S.marks[c])return; S.marks[c]=L.marks[c]; S.order.push(c); SY.dirty[c]=++SY.gen; n++; });
-      Object.entries(L.memo).forEach(([c,t])=>{ if(!S.memo[c]){ S.memo[c]=t; SY.dirty[c]=++SY.gen; } });
-      if(!S.name&&L.name){ S.name=L.name; SY.nameDirty=++SY.gen; }
-      if(n) toast(`この端末の候補 ${n} 字を、記録に足しました`);
-    } else {  // 記録はまだ空: この端末の候補をそのまま送る
-      [...S.order,...Object.keys(S.memo)].forEach(c=>{ SY.dirty[c]=++SY.gen; });
-      if(S.name)SY.nameDirty=++SY.gen;
-    }
-  } else if((R.updated_at||0)!==SY.base) rebase(R);
-  saveSync(); redraw(); renderAcctLine();
-  if(pending()) push();
+  if(!ACC||pulling)return;
+  pulling=true;
+  try{
+    let R; try{ R=await api('GET','/save'); }catch(e){ lost(e); return; }
+    if(!ACC)return;
+    SY.on=true;
+    if(SY.acc!==ACC.id){
+      const L={marks:{...S.marks},order:[...S.order],memo:{...S.memo},name:S.name};
+      SY.acc=ACC.id; SY.dirty={}; SY.nameDirty=0; SY.base=R.updated_at||0;
+      if(R.data){
+        adopt(R.data);
+        let n=0;
+        L.order.forEach(c=>{ if(!L.marks[c]||S.marks[c])return; S.marks[c]=L.marks[c]; S.order.push(c); SY.dirty[c]=++SY.gen; n++; });
+        Object.entries(L.memo).forEach(([c,t])=>{ if(!S.memo[c]){ S.memo[c]=t; SY.dirty[c]=++SY.gen; } });
+        if(!S.name&&L.name){ S.name=L.name; SY.nameDirty=++SY.gen; }
+        if(n) toast(`この端末の候補 ${n} 字を、記録に足しました`);
+      } else {  // 記録はまだ空: この端末の候補をそのまま送る
+        [...S.order,...Object.keys(S.memo)].forEach(c=>{ SY.dirty[c]=++SY.gen; });
+        if(S.name)SY.nameDirty=++SY.gen;
+      }
+      saveSync(); redraw();
+    } else if((R.updated_at||0)!==SY.base){ const b=snap(); rebase(R); saveSync(); remoteRedraw(b); }
+    renderAcctLine();
+    if(pending()) push();
+  } finally { pulling=false; }
 }
 async function initAccount(){
   try{ ACC=await api('GET','/me'); API=true; }
-  catch(e){ ACC=null; API=e.status===401; if(API&&SY.acc){ SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; saveSync(); toast('ログインが切れました（別の端末に引き継いだなど）'); } }
-  renderAcctLine(); if(ACC) await pull();
+  catch(e){ ACC=null; API=e.status===401; if(API&&SY.on){ forget(); toast('ログインが切れました'); } }
+  READY=true; renderAcctLine(); if(ACC) await pull();
+  if(JOIN&&API) openJoin();
 }
 document.addEventListener('visibilitychange',()=>{
   if(!ACC)return;
   if(document.visibilityState==='hidden'){ if(pending()){ clearTimeout(pushT); pushT=0; api('PUT','/save',{data:stateData(),base:SY.base},{keepalive:true}).then(r=>{ SY.base=r.updated_at; SY.dirty={}; SY.nameDirty=0; saveSync(); }).catch(()=>{}); } }
   else pull();
 });
+// 画面を出している間は、ほかの人の変更をときどき受け取る（送る途中・送る予定がある間は待つ）
+setInterval(()=>{ if(ACC&&document.visibilityState==='visible'&&!busy&&!pushT)pull(); },POLL_MS);
 const fmtDay=t=>new Date(t).toLocaleDateString('ja-JP'), fmtTime=t=>new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
 function renderAcctLine(){
   const el=$('#lAcct'); el.hidden=!API; if(!API)return;
-  el.innerHTML=ACC?`<span>${esc(ACC.name)} さんの記録に保存${pending()?'しています…':'しました'}</span><button class="link" id="lAcctB">パスキー・引き継ぎ</button>`
-    :`<span>この端末にだけ保存しています</span><button class="link" id="lAcctB">ログインして保存</button>`;
+  el.innerHTML=ACC?`<span>${esc(ACC.name)} の記録に保存${pending()?'しています…':'しました'}</span><button class="link" id="lAcctB">家族を招く</button>`
+    :`<span>この端末だけに保存中</span><button class="link" id="lAcctB">ログイン・家族で使う</button>`;
   $('#lAcctB').onclick=()=>{ renderAcct(); openSheet('#sAcct'); };
 }
 const cancelled=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError');
 async function run(btn,fn){ if(btn.disabled)return; btn.disabled=true; try{ await fn(); }catch(e){ if(!lost(e)) toast(e.message||'うまくいきませんでした'); } finally{ btn.disabled=false; } }
 async function entered(msg){ ACC=await api('GET','/me'); API=true; await pull(); renderAcct(); renderAcctLine(); toast(msg); }
+const joinUrl=code=>location.href.split('#')[0]+'#j='+code;
+const codeOf=v=>{ v=String(v||''); const i=v.indexOf('#j='); return (i>=0?decodeURIComponent(v.slice(i+3)):v).trim(); };
+// 合言葉で入る。今ほかの記録に入っていたら、まだ送っていない変更を送ってから移る
+async function join(code){
+  if(ACC&&pending()){ clearTimeout(pushT); pushT=0; await push(); }
+  const r=await api('POST','/family/join',{code:codeOf(code)});
+  JOIN=null;
+  if(r.already){ renderAcct(); toast('もうこの記録に入っています'); return; }
+  await entered(`${r.name} の記録に入りました`);
+}
+// 合言葉の URL（#j=）から来たとき
+const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function openJoin(){
+  if(!JOIN)return;
+  if(ACC&&ACC.code&&normCode(ACC.code)===normCode(JOIN)){ JOIN=null; toast(`もう ${ACC.name} の記録に入っています`); return; }  // 送った人が自分で開いた
+  renderAcct(); if(!stack.some(o=>o.s.id==='sAcct'))openSheet('#sAcct');
+}
 function renderAcct(){
   const b=$('#acBody');
+  if(JOIN){
+    $('#acTitle').textContent='家族の記録に入る';
+    const n=Object.keys(S.marks).length;
+    b.innerHTML=`<p style="margin:0">合言葉</p><p class="code">${esc(JOIN)}</p>
+      ${ACC?`<p class="note" style="margin:0 0 6px">今は「${esc(ACC.name)} の記録」に入っています。入ると、そちらからは抜けます。</p>`:''}
+      ${n?`<p class="note" style="margin:0 0 6px">この端末の候補 ${n} 字は、入る記録に足されます。</p>`:''}
+      <div class="stack"><button id="acJoinGo" class="btn primary">入る</button><button id="acJoinNo" class="btn">やめる</button></div>`;
+    $('#acJoinGo').onclick=e=>run(e.currentTarget,()=>join(JOIN));
+    $('#acJoinNo').onclick=()=>{ JOIN=null; closeTop(); };
+    return;
+  }
   if(!ACC){
     $('#acTitle').textContent='ログイン';
-    b.innerHTML=`<p style="margin:0 0 8px">名前を入れて始めると、候補をサーバーにも保存します。機種変更や別の端末でも、続きから使えます。</p>
-      <form id="acStart" class="stack"><label for="acName" class="vh">名前</label><input id="acName" class="field" maxlength="20" placeholder="名前（例: たろう）" autocomplete="nickname" required><button class="btn primary">始める</button></form>
-      <h3>前に始めた人</h3>
-      <div class="stack">${PK?'<button id="acPk" class="btn" type="button">パスキーで続きから</button>':''}
-      <details class="more"><summary>引き継ぎコードで続きから</summary><form id="acRedeem" class="stack"><label for="acCode" class="vh">引き継ぎコード</label><input id="acCode" class="field" maxlength="11" placeholder="引き継ぎコード" autocomplete="off" autocapitalize="characters" required><button class="btn">引き継ぐ</button></form></details></div>`;
-    $('#acStart').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acStart button'),async()=>{ await api('POST','/players',{name:$('#acName').value}); await entered('始めました。候補はサーバーにも保存されます'); }); };
-    $('#acRedeem').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acRedeem button'),async()=>{ await api('POST','/transfer/redeem',{code:$('#acCode').value}); await entered('引き継ぎました'); }); };
+    b.innerHTML=`<p style="margin:0 0 8px">名前を付けて始めると、候補をサーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。</p>
+      <form id="acStart" class="stack"><label for="acName" class="vh">記録の名前</label><input id="acName" class="field" maxlength="20" placeholder="記録の名前（例: 山田家）" autocomplete="off" required><button class="btn primary">始める</button></form>
+      <h3>合言葉をもらった人</h3>
+      <form id="acJoin" class="stack"><label for="acCode" class="vh">合言葉</label><input id="acCode" class="field" placeholder="合言葉（12 文字）" autocomplete="off" autocapitalize="characters" required><button class="btn">入る</button></form>
+      ${PK?'<h3>前に始めた人</h3><button id="acPk" class="btn" type="button" style="width:100%">パスキーで続きから</button>':''}`;
+    $('#acStart').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acStart button'),async()=>{ await api('POST','/players',{name:$('#acName').value}); await entered('始めました。合言葉を家族に渡すと、同じ候補を見られます'); }); };
+    $('#acJoin').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acJoin button'),()=>join($('#acCode').value)); };
     if(PK) $('#acPk').onclick=e=>run(e.currentTarget,async()=>{ try{
       const {challengeId,options}=await api('POST','/passkey/login/options',{});
       const response=await WA.startAuthentication({optionsJSON:options});
@@ -644,23 +701,33 @@ function renderAcct(){
     }catch(er){ if(!cancelled(er))throw er; } });
     return;
   }
-  const pk=ACC.passkeys;
-  $('#acTitle').textContent=`${ACC.name} さん`;
-  b.innerHTML=`<p class="note" style="margin:0">始めた日 ${fmtDay(ACC.created_at)}・パスキー ${pk} 個${SY.at?`・最後の保存 ${fmtTime(SY.at)}`:''}</p>
-    ${PK?`<h3>${pk?'パスキーを足す':'パスキー'}</h3><p class="note" style="margin:0 0 6px">指紋・顔認証で、どの端末からでもこの記録に戻れる</p><button id="acPkNew" class="btn primary" style="width:100%">この端末にパスキーを作る</button>`:''}
-    <h3>別の端末に引き継ぐ</h3><p class="note" style="margin:0 0 6px">30 分・1 回だけ。引き継ぐと、この端末からはログアウトする</p><button id="acIssue" class="btn" style="width:100%">引き継ぎコードを出す</button><p class="code" id="acOut"></p>
-    <h3>ログアウト</h3><p class="note" style="margin:0 0 6px">${pk?'パスキーでいつでも戻れます':'パスキーがないので、ログアウトするとこの記録には戻れません'}</p><button id="acOutB" class="btn" style="width:100%">ログアウト</button>`;
+  const pk=ACC.passkeys, code=ACC.code;
+  $('#acTitle').textContent=`${ACC.name} の記録`;
+  b.innerHTML=`<p class="note" style="margin:0">始めた日 ${fmtDay(ACC.created_at)}・入っている端末 ${ACC.devices} 台${SY.at?`・最後の保存 ${fmtTime(SY.at)}`:''}</p>
+    <h3>家族を招く</h3>
+    ${code?`<p class="note" style="margin:0">この合言葉を知っている人は、誰でもこの記録を見て、字を選べます。</p><p class="code" id="acOut">${esc(code)}</p>
+      <div class="stack">${navigator.share?'<button id="acSend" class="btn primary">LINEなどで送る</button>':''}<button id="acCopy" class="btn${navigator.share?'':' primary'}">URLをコピーする</button></div>
+      <p id="acMsg" class="note" aria-live="polite" style="min-height:1.6em;margin:6px 0 0"></p>
+      <details class="more"><summary>合言葉を作り直す</summary><p class="note" style="margin:0 0 6px">今の合言葉と URL は使えなくなります。もう入っている端末は、そのまま使えます。</p><button id="acRenew" class="btn" style="width:100%">作り直す</button></details>`
+      :'<button id="acRenew" class="btn primary" style="width:100%">合言葉を作る</button>'}
+    ${PK?`<h3>パスキー（${pk} 個）</h3><p class="note" style="margin:0 0 6px">指紋・顔認証で、合言葉なしでこの記録に戻れる</p><button id="acPkNew" class="btn" style="width:100%">この端末にパスキーを作る</button>`:''}
+    <h3>ログアウト</h3><p class="note" style="margin:0 0 6px">${pk?'合言葉かパスキーで、また入れます':'合言葉を控えておけば、また入れます'}。この端末の候補は残ります</p><button id="acOutB" class="btn" style="width:100%">ログアウト</button>`;
+  if(code){
+    const url=joinUrl(code);
+    if(navigator.share) $('#acSend').onclick=async()=>{ try{ await navigator.share({title:'名前の漢字の候補',text:`${ACC.name} の記録に入って、一緒に名前の漢字を選んでください。合言葉: ${code}`,url}); }catch(e){ if(e.name!=='AbortError')$('#acMsg').textContent='送れませんでした。「URLをコピーする」を使ってください。'; } };
+    $('#acCopy').onclick=async()=>{ $('#acMsg').textContent=await copyText(url)?'URLをコピーしました。LINEやメールに貼り付けて送ってください。':'コピーできませんでした。合言葉を書き写して伝えてください。'; };
+  }
+  $('#acRenew').onclick=e=>run(e.currentTarget,async()=>{ const r=await api('POST','/family/code',{}); ACC.code=r.code; renderAcct(); toast(code?'合言葉を作り直しました':'合言葉を作りました'); });
   if(PK) $('#acPkNew').onclick=e=>run(e.currentTarget,async()=>{ try{
     const {challengeId,options}=await api('POST','/passkey/register/options',{});
     const response=await WA.startRegistration({optionsJSON:options});
     await api('POST','/passkey/register/verify',{challengeId,response});
     ACC=await api('GET','/me'); renderAcct(); toast('パスキーを作りました');
   }catch(er){ if(er&&er.name==='InvalidStateError')throw new Error('この端末にはもうこの記録のパスキーがあります'); if(!cancelled(er))throw er; } });
-  $('#acIssue').onclick=e=>run(e.currentTarget,async()=>{ const r=await api('POST','/transfer',{}); $('#acOut').textContent=r.code; toast(`${fmtTime(r.expires_at)} まで使えます`); });
   $('#acOutB').onclick=e=>{
-    if(!pk&&!confirm('パスキーがないので、ログアウトするとこの記録には戻れません。ログアウトしますか？'))return;
+    if(!pk&&!confirm(`合言葉（${code||'なし'}）を控えていないと、この記録には戻れません。ログアウトしますか？`))return;
     run(e.currentTarget,async()=>{ if(pending()){ clearTimeout(pushT); pushT=0; await push(); }
-      await api('POST','/logout',{}); ACC=null; SY.acc=''; SY.base=0; SY.dirty={}; SY.nameDirty=0; SY.at=0; saveSync(); renderAcct(); renderAcctLine(); toast('ログアウトしました。この端末の候補は残っています'); });
+      await api('POST','/logout',{}); forget(); renderAcct(); renderAcctLine(); toast('ログアウトしました。この端末の候補は残っています'); });
   };
 }
 

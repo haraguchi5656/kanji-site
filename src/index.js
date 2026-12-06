@@ -1,12 +1,14 @@
 // 名前の漢字さがし（Cloudflare Workers）。画面は public/ を Cloudflare がそのまま配り、/api/* だけここに来る。
 //
 // ログインの作りはドット絵バトル（Desktop\cfgames\game-mock の src/index.js）と同じ。直すときは両方を見比べる。
-//   違い: 招待コードがない（一般公開）・1 日に始められる数・セーブの大きさと書き込みの食い違いの扱い（base）。
+//   違い: 招待コードがない（一般公開）・1 日に始められる数・セーブの大きさと書き込みの食い違いの扱い（base）・
+//         引き継ぎコードの代わりに「家族の合言葉」（家族みんなで 1 つの記録を見て変える）。
 //
-// 使う人は匿名: 名前を付けて始めると、サーバーが合言葉（token）を作って Cookie に入れる。
-//   - サーバーは合言葉そのものを持たず、SHA-256 の値だけを D1 の sessions に置く（漏れても Cookie を作れない）。
-//   - 端末ごとに 1 つの session。パスキーでログインすると、その端末に session が増える。
-//   - 引き継ぎコード（1 回だけ・30 分）は「移す」: 使うと前の端末の session は全部消える。
+// 使う人は匿名: 名前を付けて始めると、サーバーが端末の鍵（token）を作って Cookie に入れる。
+//   - サーバーは鍵そのものを持たず、SHA-256 の値だけを D1 の sessions に置く（漏れても Cookie を作れない）。
+//   - 端末ごとに 1 つの session。パスキー・家族の合言葉で入ると、その端末に session が増える（ほかの端末は切れない）。
+// 家族の合言葉（family_codes）: 記録ごとに 1 つ。始めた時に作る。入っている人なら誰でも見られ、作り直せる。
+//   知っている人は誰でも何度でもその記録に入れる。作り直すと前の合言葉は使えなくなる（入っている端末はそのまま）。
 // パスキー: 記録を守りたい人だけが登録する。サーバーは公開鍵だけを持つ（秘密の鍵は端末から出ない）。
 // パスワード・メール・外部のログインは使わない。
 // ログインしなくてもサイトは使える（候補は端末のブラウザに保存）。ログインすると候補をサーバーにも置く。
@@ -24,8 +26,8 @@ const NAME_MAX = 20;
 const SAVE_MAX_BYTES = 128 * 1024;  // 候補 1 人分の上限（3,000 字すべてに印とメモを付けても収まる大きさ）
 const BODY_MAX_BYTES = 160 * 1024;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 文字（0/O・1/I を除く）
-const CODE_LEN = 10;                // 32^10 ≒ 10^15 通り。無料枠の 1 日 10 万回では当てられない
-const CODE_TTL_MS = 30 * 60 * 1000;
+const CODE_LEN = 12;                // 32^12 ≒ 10^18 通り。期限がない合言葉でも当て推量では当たらない
+const DEVICES_MAX = 100;            // 1 つの記録に入れる端末の数
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const PASSKEYS_MAX = 10;            // 1 人が登録できるパスキーの数
 const RP_NAME = "名前の漢字さがし";
@@ -33,7 +35,7 @@ const RP_NAME = "名前の漢字さがし";
 // ---- 公開しているための守り ----
 // 速さの上限は wrangler.jsonc の ratelimits（数は拠点ごと・おおよそ）。ふつうに使う人が当たらない大きさにしてある。
 //   RL_IP     接続元ごと 120 回/分（/api 全部）
-//   RL_AUTH   接続元ごと  20 回/分（始める・パスキーで入る・引き継ぎコードを使う。合言葉を作る所と当て推量される所）
+//   RL_AUTH   接続元ごと  20 回/分（始める・パスキーで入る・合言葉で入る。鍵を作る所と当て推量される所）
 //   RL_PLAYER 使う人ごと  60 回/分（候補の保存などの書き込み。画面は変更をまとめて送る）
 // 1 日の上限は D1 で数える（窓が 1 分までの速さの上限では、1 つの接続元から 1 日中作り続けるのを止められないため）。
 // 招待コードがない代わりに、全体の上限をゲームより大きくし、接続元ごとの上限で 1 か所からの大量作成を止める。
@@ -42,7 +44,7 @@ const STARTS_PER_DAY = 1000;         // 全体で 1 日に始められる数（�
 // 「1 日」は日本時間で数える（0 時に戻る）
 const AUTH_ROUTES = new Set([
   "POST /api/players",
-  "POST /api/transfer/redeem",
+  "POST /api/family/join",
   "POST /api/passkey/login/options",
   "POST /api/passkey/login/verify",
 ]);
@@ -88,24 +90,28 @@ export default {
   },
 };
 
-// 期限切れと、もう誰もたどり着けない記録を消す。たどり着ける記録（session・パスキー・使える引き継ぎコードのどれかがある）は消さない
+// 期限切れと、もう誰もたどり着けない記録を消す。たどり着ける記録（session・パスキー・家族の合言葉のどれかがある）は消さない。
+// 合言葉は、誰も入っていない記録のものでも 400 日は残す（控えておいた人が後で入れる）
 async function cleanup(env, now) {
   const today = jstDay(now);
   const results = await env.DB.batch([
     env.DB.prepare("DELETE FROM webauthn_challenges WHERE expires_at < ?").bind(now),
-    env.DB.prepare("DELETE FROM transfer_codes WHERE expires_at < ?").bind(now),
     env.DB.prepare("DELETE FROM sessions WHERE last_seen < ?").bind(now - SESSION_DEAD_MS),
+    env.DB.prepare(
+      "DELETE FROM family_codes WHERE COALESCE(last_used, created_at) < ? " +
+      "AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = family_codes.player_id)"
+    ).bind(now - SESSION_DEAD_MS),
     env.DB.prepare(
       "DELETE FROM players WHERE created_at < ? " +
       "AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = players.id) " +
       "AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.player_id = players.id) " +
-      "AND NOT EXISTS (SELECT 1 FROM transfer_codes t WHERE t.player_id = players.id)"
+      "AND NOT EXISTS (SELECT 1 FROM family_codes f WHERE f.player_id = players.id)"
     ).bind(now - DAY_MS),
     env.DB.prepare("DELETE FROM ip_starts WHERE day < ?").bind(today),
     env.DB.prepare("DELETE FROM day_salts WHERE day < ?").bind(today),
   ]);
   const n = results.map(r => r.meta.changes);
-  console.log(`cleanup: challenges ${n[0]}, codes ${n[1]}, sessions ${n[2]}, players ${n[3]}, ip_starts ${n[4]}, salts ${n[5]}`);
+  console.log(`cleanup: challenges ${n[0]}, sessions ${n[1]}, family codes ${n[2]}, players ${n[3]}, ip_starts ${n[4]}, salts ${n[5]}`);
   return n;
 }
 
@@ -151,8 +157,8 @@ function route(ctx) {
     case "GET /api/me": return me(ctx);
     case "GET /api/save": return getSave(ctx);
     case "PUT /api/save": return putSave(ctx);
-    case "POST /api/transfer": return issueTransfer(ctx);
-    case "POST /api/transfer/redeem": return redeemTransfer(ctx);
+    case "POST /api/family/code": return renewFamilyCode(ctx);
+    case "POST /api/family/join": return joinFamily(ctx);
     case "POST /api/logout": return logout(ctx);
     case "POST /api/passkey/register/options": return passkeyRegisterOptions(ctx);
     case "POST /api/passkey/register/verify": return passkeyRegisterVerify(ctx);
@@ -176,6 +182,7 @@ async function createPlayer({ request, env, ip }) {
   const { token, statement } = newSession(env, id, now);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO players (id, name, created_at) VALUES (?, ?, ?)").bind(id, name, now),
+    env.DB.prepare("INSERT INTO family_codes (code, player_id, created_at) VALUES (?, ?, ?)").bind(randomCode(), id, now),
     await statement,
   ]);
   return json({ id, name }, 201, { "Set-Cookie": setCookie(token) });
@@ -183,8 +190,16 @@ async function createPlayer({ request, env, ip }) {
 
 async function me({ request, env }) {
   const p = await currentPlayer(request, env);
-  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE player_id = ?").bind(p.id).first();
-  return json({ id: p.id, name: p.name, created_at: p.created_at, passkeys: n });
+  const [keys, devices, code] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE player_id = ?").bind(p.id),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM sessions WHERE player_id = ?").bind(p.id),
+    env.DB.prepare("SELECT code FROM family_codes WHERE player_id = ?").bind(p.id),
+  ]);
+  return json({
+    id: p.id, name: p.name, created_at: p.created_at,
+    passkeys: keys.results[0].n, devices: devices.results[0].n,
+    code: code.results[0] ? showCode(code.results[0].code) : null,
+  });
 }
 
 async function getSave({ request, env }) {
@@ -222,39 +237,49 @@ async function logout({ request, env }) {
   return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
 }
 
-// ---- 引き継ぎコード ----
+// ---- 家族の合言葉 ----
 
-async function issueTransfer({ request, env }) {
+// 合言葉を作り直す（まだ無ければ作る）。前の合言葉はすぐ使えなくなる。入っている端末はそのまま
+async function renewFamilyCode({ request, env }) {
   const p = await currentPlayer(request, env);
   const code = randomCode();
-  const now = Date.now();
-  await env.DB.batch([
-    // 古いコードは片付ける（自分の分と、期限切れ全部）
-    env.DB.prepare("DELETE FROM transfer_codes WHERE player_id = ? OR expires_at < ?").bind(p.id, now),
-    env.DB.prepare("INSERT INTO transfer_codes (code_hash, player_id, expires_at) VALUES (?, ?, ?)")
-      .bind(await sha256(code), p.id, now + CODE_TTL_MS),
-  ]);
-  return json({ code: code.replace(/(.{5})/, "$1-"), expires_at: now + CODE_TTL_MS });
+  await env.DB.prepare(
+    "INSERT INTO family_codes (code, player_id, created_at) VALUES (?, ?, ?) " +
+    "ON CONFLICT(player_id) DO UPDATE SET code = excluded.code, created_at = excluded.created_at, last_used = NULL"
+  ).bind(code, p.id, Date.now()).run();
+  return json({ code: showCode(code) });
 }
 
-async function redeemTransfer({ request, env }) {
+// 合言葉で記録に入る。この端末に session を足すだけで、ほかの端末は切れない。
+// この端末が別の記録に入っていたら、その session は消す（端末に記録は 1 つ）
+async function joinFamily({ request, env }) {
   const body = await readJson(request);
   const code = String(body.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (code.length !== CODE_LEN) throw new HttpError(400, "コードは 10 文字です");
+  if (code.length !== CODE_LEN) throw new HttpError(400, `合言葉は ${CODE_LEN} 文字です`);
+  const row = await env.DB.prepare(
+    "SELECT p.id, p.name FROM family_codes f JOIN players p ON p.id = f.player_id WHERE f.code = ?"
+  ).bind(code).first();
+  if (!row) throw new HttpError(400, "合言葉が違います（作り直された後かもしれません）");
+  const old = readCookie(request, COOKIE);
+  const oldHash = old ? await sha256(old) : null;
+  if (oldHash) {
+    const s = await env.DB.prepare("SELECT player_id FROM sessions WHERE token_hash = ?").bind(oldHash).first();
+    if (s && s.player_id === row.id) return json({ id: row.id, name: row.name, already: true });
+  }
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions WHERE player_id = ?").bind(row.id).first();
+  if (n >= DEVICES_MAX) throw new HttpError(400, `この記録に入れる端末は ${DEVICES_MAX} 台までです`);
   const now = Date.now();
-  // 使ったら消す（同時に 2 回使われても、消せた方だけが通る）
-  const row = await env.DB.prepare("DELETE FROM transfer_codes WHERE code_hash = ? RETURNING player_id, expires_at")
-    .bind(await sha256(code)).first();
-  if (!row || row.expires_at < now) throw new HttpError(400, "コードが違うか、期限が切れています");
-  // 「移す」: 前の端末の session は全部消してから、この端末の session を作る
-  const { token, statement } = newSession(env, row.player_id, now);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM sessions WHERE player_id = ?").bind(row.player_id),
+  const { token, statement } = newSession(env, row.id, now);
+  const batch = [
+    env.DB.prepare("UPDATE family_codes SET last_used = ? WHERE code = ?").bind(now, code),
     await statement,
-  ]);
-  const p = await env.DB.prepare("SELECT id, name FROM players WHERE id = ?").bind(row.player_id).first();
-  return json({ id: p.id, name: p.name }, 200, { "Set-Cookie": setCookie(token) });
+  ];
+  if (oldHash) batch.unshift(env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(oldHash));
+  await env.DB.batch(batch);
+  return json({ id: row.id, name: row.name }, 200, { "Set-Cookie": setCookie(token) });
 }
+
+const showCode = code => code.replace(/(.{4})(.{4})(.{4})/, "$1-$2-$3");
 
 // ---- パスキー ----
 // 問題（challenge）は D1 に置き、id だけを画面に渡す。答え合わせのときに取り出して消す（1 回だけ）。
@@ -394,7 +419,7 @@ async function currentPlayer(request, env) {
   const p = await env.DB.prepare(
     "SELECT p.id, p.name, p.created_at, s.last_seen FROM sessions s JOIN players p ON p.id = s.player_id WHERE s.token_hash = ?"
   ).bind(hash).first();
-  if (!p) throw new HttpError(401, "この端末の記録は無効です（引き継ぎ済みなど）");
+  if (!p) throw new HttpError(401, "この端末の記録は無効です（ログアウトしたなど）");
   // 書き込みは使う人ごとにも速さを抑える（接続元を変えながら 1 人の記録を叩き続けるのを止める）
   if (request.method !== "GET" && !(await allowed(env.RL_PLAYER, p.id))) {
     throw new HttpError(429, "混み合っています。少し待ってからもう一度どうぞ");
