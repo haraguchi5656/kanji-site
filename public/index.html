@@ -49,8 +49,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .head{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 14px 6px;border-bottom:1px solid var(--line)}
 .srch{display:flex;gap:6px}
 .srch .field{font-size:17px}
-#bFilter,.srch .btn{flex:none;white-space:nowrap;padding:8px 12px}
-#bFilter.on{border-color:var(--accent);background:var(--soft);font-weight:700}
+#bFilter,#bSort,.srch .btn{flex:none;white-space:nowrap;padding:8px 12px}
+#bFilter,#bSort{padding:8px 10px;font-size:16px}
+#bFilter.on,#bSort.on{border-color:var(--accent);background:var(--soft);font-weight:700}
 .segrow{display:flex;gap:6px;margin-top:6px}
 .seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
 .seg button{min-height:40px;border:0;border-left:1px solid var(--line);background:none;font-size:14px;padding:0 2px;white-space:nowrap}
@@ -159,6 +160,10 @@ textarea.field{min-height:88px}
 .strokes .chip{padding:6px 0;border-radius:10px;font-size:16px;white-space:nowrap}
 .range{display:flex;gap:8px;align-items:center}
 .range input{width:5.5em}
+.opts{display:grid;gap:6px;margin-top:6px}
+.opt{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:17px;text-align:left}
+.opt[aria-checked=true]{border:2px solid var(--accent);color:var(--accent);font-weight:700}
+.opt[aria-checked=true]::after{content:"✓"}
 .fgo{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;margin-top:8px;display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line)}
 .code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
 #toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
@@ -174,8 +179,9 @@ textarea.field{min-height:88px}
   <div class="head" id="head">
     <div class="srch">
       <label for="kw" class="vh">読み、または漢字</label>
-      <input id="kw" class="field" type="search" placeholder="読み・漢字（例: はる、陽）" autocomplete="off" enterkeyhint="search">
+      <input id="kw" class="field" type="search" placeholder="読み・漢字で探す" autocomplete="off" enterkeyhint="search">
       <button id="bFilter" class="btn">絞り込み</button>
+      <button id="bSort" class="btn">並べ替え</button>
     </div>
     <div class="segrow">
       <div class="seg" role="group" aria-label="出す字">
@@ -242,8 +248,6 @@ textarea.field{min-height:88px}
       <h2>表示</h2>
       <h3>漢字を選ぶの表示</h3>
       <div class="chips" role="group" aria-label="表示の形"><button class="chip" data-view="card" aria-pressed="true">カード（1 行 1 字）</button><button class="chip" data-view="grid" aria-pressed="false">一覧（4 列）</button></div>
-      <h3><label for="sort">並び順</label></h3>
-      <select id="sort" class="field"><option value="st">画数の少ない順</option><option value="yomi">読みの五十音順</option></select>
     </section>
     <section class="sec">
       <h2>候補を URL で送る</h2>
@@ -290,6 +294,10 @@ textarea.field{min-height:88px}
 </div></div>
 
 <!-- 字の詳細 -->
+<div id="sSort" class="sheet" role="dialog" aria-modal="true" aria-labelledby="oSortT"><div class="panel">
+  <div class="ph"><h2 id="oSortT">並べ替え</h2><button class="btn" data-close>閉じる</button></div>
+  <div id="sortList" class="opts" role="radiogroup" aria-labelledby="oSortT"></div>
+</div></div>
 <div id="sDetail" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="panel">
   <div class="ph"><h2 id="dTitle">字の詳細</h2><button class="btn" data-close>閉じる</button></div>
   <div id="dBody"></div>
@@ -376,11 +384,11 @@ const KINDS=[
 ];
 const STP=[['','すべて'],['a','1〜5',1,5],['b','6〜10',6,10],['c','11〜15',11,15],['d','16〜',16,99]];
 const DEF_F=()=>({kw:'',img:'',stp:'',smin:'',smax:'',joyo:true,jin:true,ys:'all',mean:'',grades:[],undec:false,sort:'st'});
-const DEF_UI=()=>({tab:'c',seg:'all',view:'card'});
+const DEF_UI=()=>({tab:'c',seg:'all',view:'card',msort:'add'});  // msort: 候補・迷い中の並び（すべての並びは f.sort）
 const DEF_EX=()=>({cats:[],add:[],keep:{},strokes:[],variant:true,noname:false,unclear:false});
 // ex: variant 等は KINDS のスイッチ・cats は縁起の悪い言葉の分類・strokes は画数・add は足した字。
 // keep は除外の条件ごとに一つずつ戻した字 { 'k:noname': [...], 'b:d': [...], 's:8': [...] }。条件を切ると、その条件の分は忘れる
-let ALL=[],BYC=new Map(),ORD={},VIEW=[],shown=0,LOOK=null,EXS=new Set(),STC={};
+let ALL=[],BYC=new Map(),ORD={},RANK={},VIEW=[],shown=0,LOOK=null,EXS=new Set(),STC={};
 let S={marks:{},order:[],memo:{},name:'',f:DEF_F(),ui:DEF_UI(),ex:DEF_EX()};
 let RECV=null;
 
@@ -424,6 +432,9 @@ async function init(){
   BAD.forEach(b=>{ b.cs=b.cs.filter(c=>BYC.has(c)); b.set=new Set(b.cs); });
   ORD.st=[...ALL].sort((a,b)=>a.strokes-b.strokes||a.i-b.i);
   ORD.yomi=[...ALL].sort((a,b)=>a.key.localeCompare(b.key,'ja')||a.strokes-b.strokes);
+  ORD.stD=[...ALL].sort((a,b)=>b.strokes-a.strokes||a.i-b.i);
+  ORD.nan=[...ALL].sort((a,b)=>b.nanori.length-a.nanori.length||a.strokes-b.strokes||a.i-b.i);
+  for(const k in ORD){ const m=new Map(); ORD[k].forEach((x,i)=>m.set(x.c,i)); RANK[k]=m; }
   buildControls(); calcEx(); syncForm(); showTab(S.ui.tab,true); applyFilter(); updateCounts();
   handleHash(); window.addEventListener('hashchange',handleHash);
   initAccount();
@@ -466,6 +477,7 @@ function applyFilter(){
   const f=S.f, kw=f.kw.trim(), seg=S.ui.seg; const msg=[]; LOOK=null; Y='';
   if(seg!=='all'){
     VIEW=listOf(seg).map(c=>BYC.get(c)).filter(Boolean);
+    const R=RANK[S.ui.msort]; if(R)VIEW.sort((a,b)=>R.get(a.c)-R.get(b.c));  // 入れた順なら並べ直さない
   } else if(HAN.test(kw)){
     const cs=[...new Set(kw.match(HANG))]; const ok=cs.filter(c=>BYC.has(c)), ng=cs.filter(c=>!BYC.has(c));
     LOOK=cs; VIEW=ok.map(c=>BYC.get(c));
@@ -508,6 +520,7 @@ function renderActive(){
   $('#act').onclick=e=>{const b=e.target.closest('button'); if(!b)return; a[+b.dataset.i][1](); changed();};
   $('#cnt').textContent=`${VIEW.length.toLocaleString()}字`;
   const n=filterCount(); $('#bFilter').textContent=n?`絞り込み ${n}`:'絞り込み'; $('#bFilter').classList.toggle('on',!!n);
+  const so=curSort(); $('#bSort').classList.toggle('on',so!==sortOpts()[0][0]); $('#bSort').setAttribute('aria-label','並べ替え（'+sortOpts().find(o=>o[0]===so)[1]+'）');
   $('#fGo').textContent=`${VIEW.length.toLocaleString()}字を見る`;
   const ex=exCount(); $('#exLink').hidden=!(all&&ex&&!LOOK); $('#exLink').textContent=`除外 ${ex.toLocaleString()}字`;
 }
@@ -569,7 +582,7 @@ function syncForm(){ const f=S.f;
   $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.img===f.img)));
   $$('[data-stp]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stp===f.stp&&!(f.smin||f.smax))));
   $('#smin').value=f.smin; $('#smax').value=f.smax; $('#cJoyo').checked=f.joyo; $('#cJin').checked=f.jin;
-  $('#ys').value=f.ys; $('#mean').value=f.mean; $('#undec').checked=f.undec; $('#sort').value=f.sort;
+  $('#ys').value=f.ys; $('#mean').value=f.mean; $('#undec').checked=f.undec;
   $$('#grades input').forEach(i=>i.checked=f.grades.includes(+i.value));
   $$('[data-seg]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.seg===S.ui.seg)));
   $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===S.ui.view)));
@@ -588,7 +601,15 @@ $('#smin').addEventListener('input',e=>{S.f.smin=e.target.value; S.f.stp=''; cha
 $('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; changed();});
 [['#cJoyo','joyo'],['#cJin','jin'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
 $('#ys').addEventListener('change',e=>{S.f.ys=e.target.value; changed();});
-$('#sort').addEventListener('change',e=>{S.f.sort=e.target.value; save(); dirty=true; toast(e.target.selectedOptions[0].textContent+'にしました');});
+// 並べ替え。すべてと、候補・迷い中とで別に覚える（候補は入れた順で見たいことが多い）
+const SORTS=[['st','画数の少ない順'],['stD','画数の多い順'],['yomi','読みの五十音順'],['nan','名のりの多い順']];
+const sortOpts=()=>S.ui.seg==='all'?SORTS:[['add','入れた順'],...SORTS];
+const curSort=()=>S.ui.seg==='all'?(S.f.sort in RANK?S.f.sort:'st'):(S.ui.msort==='add'||S.ui.msort in RANK?S.ui.msort:'add');
+function renderSort(){ const c=curSort(); $('#sortList').innerHTML=sortOpts().map(([k,l])=>`<button class="opt" role="radio" data-sort="${k}" aria-checked="${k===c}">${l}</button>`).join(''); }
+$('#bSort').addEventListener('click',()=>{ renderSort(); openSheet('#sSort'); });
+$('#sortList').addEventListener('click',e=>{ const b=e.target.closest('[data-sort]'); if(!b)return; const k=b.dataset.sort;
+  if(S.ui.seg==='all')S.f.sort=k; else S.ui.msort=k; save(); closeTop();
+  const top=$('#head').offsetTop; dirty=false; applyFilter(); if(scrollY>top)scrollTo(0,top); });
 $('#mean').addEventListener('input',e=>{S.f.mean=e.target.value; changed();});
 $('#grades').addEventListener('change',()=>{S.f.grades=$$('#grades input:checked').map(i=>+i.value); changed();});
 function resetAll(){ const s=S.f.sort; S.f=DEF_F(); S.f.sort=s; changed(); }

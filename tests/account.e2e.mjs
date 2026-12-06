@@ -225,6 +225,12 @@ try {
   ok('A: 4 列の字を押すと詳細', await A.page.evaluate(() => document.querySelector('#sDetail').classList.contains('open') && NAV[NI] === '九'));
   await A.page.evaluate(() => { while (stack.length) closeTop(); S.ui.view = 'card'; save(); });
 
+  // 並べ替え：画数の多い順にすると、いちばん画数の多い字が先頭に来る
+  await A.page.click('#bSort');
+  await A.page.click('#sortList [data-sort="stD"]');
+  ok('A: 並べ替えで画数の多い順になる', await A.page.evaluate(() => S.f.sort === 'stD' && VIEW[0].strokes === Math.max(...VIEW.map(x => x.strokes)) && !document.querySelector('#sSort').classList.contains('open')));
+  await A.page.evaluate(() => { S.f.sort = 'st'; save(); applyFilter(); });
+
   // ---- 直接 API ----
   const api = await C.page.evaluate(async () => {
     const post = (p, b) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.status);
