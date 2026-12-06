@@ -3,53 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>名前の漢字さがし（プロトタイプ）</title>
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)">
+<title>名前の漢字さがし</title>
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--fg:#1a201c;--sub:#4c5650;--line:#cfd5cd;--accent:#1f6b4a;--accent-fg:#fff;--soft:#e4f0e9;--k:#1f6b4a;--h:#8a5a00;--x:#6b6f6c;--focus:#0b57d0;--warn:#9a3b00}
+:root{--bg:#f6f7f4;--card:#fff;--fg:#1a201c;--sub:#4c5650;--line:#cfd5cd;--accent:#1f6b4a;--accent-fg:#fff;--soft:#e4f0e9;--k:#1f6b4a;--h:#8a5a00;--x:#6b6f6c;--focus:#0b57d0;--warn:#9a3b00;--tab:64px}
 @media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d231f;--fg:#eef1ee;--sub:#b3bcb6;--line:#3b453f;--accent:#5fc18f;--accent-fg:#0d1a12;--soft:#22372b;--k:#5fc18f;--h:#f0b857;--x:#a3aba5;--focus:#8ab4f8;--warn:#ffb27a}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(var(--tab) + 16px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .kj{font-family:"UD Digi Kyokasho N-R","YuKyokasho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
-.wrap{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{margin:0;font-size:22px}
-.lead{margin:0 0 10px;color:var(--sub);font-size:15px}
-.link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--accent);text-decoration:underline;font-size:15px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 2px;margin-bottom:8px}
-.box h2{margin:0 0 6px;font-size:16px}
-.box p.hint{margin:-2px 0 8px;color:var(--sub);font-size:15px}
-.inp{display:flex;gap:6px}
-.field{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.inp .field{font-size:18px}
-.btn{min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.vh{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+.link{background:none;border:0;padding:6px 4px;min-height:40px;color:var(--accent);text-decoration:underline;font-size:15px}
+.field{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.btn{min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
 .btn:disabled{opacity:.4}
+.wide{width:100%}
+.note{color:var(--sub);font-size:15px}
+.warn{color:var(--warn);font-size:15px}
+.stack{display:grid;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
-.strokes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
-.strokes .chip{padding:6px 0;border-radius:10px;font-size:16px;white-space:nowrap}
-details.more{margin:0 0 4px}
-details.more>summary{min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:700;cursor:pointer}
-.sub h3{margin:10px 0 4px;font-size:15px;color:var(--sub)}
 .check{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .check input{width:22px;height:22px}
-.range{display:flex;gap:8px;align-items:center}
-.range input{width:5.5em}
+
+/* ---- ページ ---- */
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 0}
+.brand h1{margin:0;font-size:17px;white-space:nowrap}
+.brand .link{font-size:14px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg{padding:calc(10px + env(safe-area-inset-top)) 14px 0}
+.pg h1{margin:0 0 4px;font-size:22px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.sec h2{margin:0 0 6px;font-size:18px}
+.sec h3{margin:14px 0 6px;font-size:15px;color:var(--sub)}
+.sec p{margin:6px 0}
+.sec a{color:var(--accent)}
+
+/* ---- 漢字を選ぶ: 上の操作 ---- */
+.head{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 14px 6px;border-bottom:1px solid var(--line)}
+.srch{display:flex;gap:6px}
+.srch .field{font-size:17px}
+#bFilter,.srch .btn{flex:none;white-space:nowrap;padding:8px 12px}
+#bFilter.on{border-color:var(--accent);background:var(--soft);font-weight:700}
+.segrow{display:flex;gap:6px;margin-top:6px}
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{min-height:40px;border:0;border-left:1px solid var(--line);background:none;font-size:14px;padding:0 2px;white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);font-weight:700}
+.vt{flex:none;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.vt button{width:44px;min-height:40px;border:0;background:none;display:grid;place-items:center;color:var(--sub)}
+.vt button+button{border-left:1px solid var(--line)}
+.vt button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.vt svg{width:22px;height:22px}
+.info{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:34px}
+.info .cnt{font-weight:700;white-space:nowrap;font-size:15px}
+.info .act{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.info .act button{flex:none;min-height:34px;padding:2px 10px;border:1px solid var(--accent);border-radius:999px;background:var(--soft);font-size:14px}
+.info .exl{flex:none;min-height:34px;padding:2px 8px;font-size:13px}
 #msg{margin:0 14px}
 #msg p{margin:6px 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 #msg p.ok{border-color:var(--accent)}
 #msg p.ng{border-color:var(--warn);color:var(--warn)}
-.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
-.stick .cnt{font-weight:700;white-space:nowrap}
-.stick .act{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
-.stick .act button{flex:none;min-height:40px;padding:4px 10px;border:1px solid var(--accent);border-radius:999px;background:var(--soft);font-size:15px}
-.stick .up{flex:none;min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px}
 main{padding:10px 14px}
+#more{padding:16px;text-align:center;color:var(--sub)}
+.empty{padding:16px;text-align:center}
+
+/* 一覧（4 列） */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cell{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px 6px;min-height:112px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
 .cell .c{font-size:42px;line-height:1.15}
@@ -60,13 +85,56 @@ main{padding:10px 14px}
 .cell[data-m=h]{border:2px solid var(--h)}.cell[data-m=h] .m{background:var(--h)}
 .cell[data-m=x]{opacity:.5}.cell[data-m=x] .m{background:var(--x)}
 .cell[data-m] .c{margin-top:8px}
-#more{padding:16px;text-align:center;color:var(--sub)}
-.empty{padding:16px;text-align:center}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
-.bar{display:flex;gap:8px}
-.bar .btn{min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bList{flex:1}
-#bFam{flex:none;max-width:40%;font-size:16px}
+
+/* カード（1 行 1 字） */
+.cards{display:grid;gap:8px}
+.card{display:grid;grid-template-columns:76px 1fr;column-gap:12px;padding:10px 12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer}
+.card[data-m=k]{border:2px solid var(--k)}
+.card[data-m=h]{border:2px solid var(--h)}
+.card[data-m=x]{opacity:.55}
+.card .bigc{border:0;background:none;padding:0;font-size:60px;line-height:1.1;text-align:center;align-self:start}
+.card .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:14px;color:var(--sub)}
+.card .hd b{font-size:16px;color:var(--fg)}
+.card .mean{margin:2px 0 4px;font-size:16px;font-weight:700;line-height:1.45}
+.card dl{display:grid;grid-template-columns:3.4em 1fr;gap:1px 8px;margin:0;font-size:14px;line-height:1.5}
+.card dt{color:var(--sub)}.card dd{margin:0;overflow-wrap:anywhere}
+.card .memo{grid-column:1/3;margin:6px 0 0;font-size:14px;color:var(--accent)}
+.card .exn{grid-column:1/3;margin:6px 0 0;font-size:13px;color:var(--warn)}
+.mk{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.mk button{min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;font-weight:700}
+.mk button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--accent-fg)}
+.mk button[data-v=h][aria-pressed=true]{background:var(--h);border-color:var(--h);color:#fff}
+.mk button[data-v=x][aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff}
+
+/* ---- 一括除外 ---- */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 4px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.sw:first-of-type{border-top:0}
+.sw .t{flex:1}.sw .t small{display:block;color:var(--sub);font-size:13px;line-height:1.3}
+.sw .k{flex:none;width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.sw .k::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw[aria-pressed=true] .k{background:var(--accent)}
+.sw[aria-pressed=true] .k::after{left:23px}
+details.kd{margin:0 0 6px}
+details.kd>summary{min-height:40px;display:flex;align-items:center;color:var(--accent);font-size:15px;cursor:pointer}
+.kc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.kc button{min-width:48px;min-height:48px;padding:0 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:26px;line-height:1}
+.kc button[aria-pressed=true]{border-color:var(--warn);background:var(--bg);color:var(--warn);text-decoration:line-through;text-decoration-thickness:2px}
+.kc button.add{font-size:26px;border-color:var(--warn);color:var(--warn)}
+.strk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.strk button{min-height:52px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1.15;padding:2px 0}
+.strk button small{display:block;font-size:11px;color:var(--sub)}
+.strk button[aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff;font-weight:700}
+.strk button[aria-pressed=true] small{color:#fff}
+.total{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.total b{font-size:22px}
+
+/* ---- 下のバー ---- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:var(--tab);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--sub)}
+.tabbar svg{width:26px;height:26px}
+.tabbar button[aria-current=page]{color:var(--accent);font-weight:700}
+
+/* ---- 重ねる画面 ---- */
 .sheet{position:fixed;inset:0;display:none;background:rgba(0,0,0,.45)}
 .sheet.open{display:block}
 .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -74,92 +142,145 @@ main{padding:10px 14px}
 .ph h2{margin:0;font-size:19px}
 .panel h3{margin:14px 0 4px;font-size:16px;color:var(--sub)}
 .big{font-size:104px;line-height:1.15;text-align:center;margin:0}
-dl{display:grid;grid-template-columns:4.5em 1fr;gap:6px 10px;margin:8px 0}
-dt{color:var(--sub);font-size:15px}dd{margin:0;overflow-wrap:anywhere}
+.dl{display:grid;grid-template-columns:4.5em 1fr;gap:6px 10px;margin:8px 0}
+.dl dt{color:var(--sub);font-size:15px}.dl dd{margin:0;overflow-wrap:anywhere}
 .marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .marks button{min-height:56px;font-size:16px;padding:4px 2px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25}
 .marks button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--accent-fg)}
 .marks button[data-v=h][aria-pressed=true]{background:var(--h);border-color:var(--h);color:#fff}
 .marks button[data-v=x][aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-.note{color:var(--sub);font-size:15px}
-.warn{color:var(--warn);font-size:15px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.tabs button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
 .item{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .item .c{font-size:44px;line-height:1;text-align:center}
 .item small{display:block;color:var(--sub);font-size:15px}
 .item .memo{color:var(--accent);font-size:15px}
 textarea.field{min-height:88px}
+.strokes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.strokes .chip{padding:6px 0;border-radius:10px;font-size:16px;white-space:nowrap}
+.range{display:flex;gap:8px;align-items:center}
+.range input{width:5.5em}
+.fgo{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;margin-top:8px;display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line)}
+.code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
 #toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
 #toast.on{display:block}
-.about p{margin:6px 0}
-.about a{color:var(--accent)}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px}
-.acct .link{flex:none;white-space:nowrap}
-.code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
-.stack{display:grid;gap:8px}
-.vh{position:absolute;left:-9999px}
-[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top"><h1>名前の漢字さがし</h1><button class="link" id="bAbout">このサイトについて</button></div>
-  <p class="lead">名前に使える漢字から、3つの方法で探せます。</p>
 
-  <section class="box" aria-labelledby="h1a">
-    <h2 id="h1a">① 読み、または漢字で探す</h2>
-    <p class="hint">漢字を入れると、名前に使えるか分かります。</p>
-    <div class="inp"><label for="kw" class="vh">読み、または漢字</label><input id="kw" class="field" placeholder="例: はる　／　陽" autocomplete="off" enterkeyhint="search"><button id="kwClear" class="btn" aria-label="入力を消す" hidden>消す</button></div>
-    <div style="height:12px"></div>
-  </section>
-
-  <section class="box" aria-labelledby="h1b">
-    <h2 id="h1b">② イメージから探す</h2>
-    <div class="chips" id="imgs" role="group" aria-labelledby="h1b"></div>
-    <div class="chips" id="imgs2" role="group" aria-label="ほかのイメージ" hidden></div>
-    <button class="link" id="imgMore" aria-expanded="false" style="margin:-6px 0 4px">ほかのイメージを見る</button>
-  </section>
-
-  <section class="box" aria-labelledby="h1c">
-    <h2 id="h1c">③ 画数で探す</h2>
-    <div class="strokes" id="stp" role="group" aria-labelledby="h1c"></div>
-    <details class="more" id="moreBox">
-      <summary>その他の条件<span id="moreN"></span></summary>
-      <div class="sub">
-        <h3>画数を細かく指定</h3>
-        <div class="range"><input id="smin" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の下限"><span>画 〜</span><input id="smax" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の上限"><span>画</span></div>
-        <h3>漢字の種類</h3>
-        <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label><label class="check"><input type="checkbox" id="cVar">旧字体など</label></div>
-        <h3>読みの種類（①で読みを入れたとき）</h3>
-        <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">名前での読み（名のり）だけ</option></select>
-        <h3>意味のことば</h3>
-        <input id="mean" class="field" placeholder="例: 光、水" autocomplete="off">
-        <h3>習う学年</h3>
-        <div class="chips" id="grades"></div>
-        <h3>表示</h3>
-        <div class="chips"><label class="check"><input type="checkbox" id="undec">まだ選んでいない字だけ</label></div>
-        <select id="sort" class="field" aria-label="並び順"><option value="st">画数の少ない順</option><option value="yomi">読みの五十音順</option></select>
-        <p><button class="btn" id="resetAll">条件をすべて外す</button></p>
+<!-- ===== 漢字を選ぶ ===== -->
+<div id="pC" class="page">
+  <div class="brand"><h1>名前の漢字さがし</h1><button class="link" id="sync" hidden></button></div>
+  <div class="head" id="head">
+    <div class="srch">
+      <label for="kw" class="vh">読み、または漢字</label>
+      <input id="kw" class="field" type="search" placeholder="読み・漢字（例: はる、陽）" autocomplete="off" enterkeyhint="search">
+      <button id="bFilter" class="btn">絞り込み</button>
+    </div>
+    <div class="segrow">
+      <div class="seg" role="group" aria-label="出す字">
+        <button data-seg="all" aria-pressed="true">すべて</button><button data-seg="k" aria-pressed="false">候補 <span id="cK">0</span></button><button data-seg="h" aria-pressed="false">迷い中 <span id="cH">0</span></button>
       </div>
-    </details>
-  </section>
+      <div class="vt" role="group" aria-label="表示の形">
+        <button data-view="card" aria-pressed="true" aria-label="カード（1 行 1 字）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg></button>
+        <button data-view="grid" aria-pressed="false" aria-label="一覧（4 列）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      </div>
+    </div>
+    <div class="info">
+      <span class="cnt" id="cnt" aria-live="polite">読み込み中…</span>
+      <div class="act" id="act"></div>
+      <button class="link exl" id="exLink" hidden></button>
+    </div>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <main>
+    <div id="grid" class="cards"></div>
+    <div id="more"></div>
+  </main>
 </div>
 
-<div id="msg" aria-live="polite"></div>
-<div class="stick" id="stick">
-  <span class="cnt" id="cnt" aria-live="polite">読み込み中…</span>
-  <div class="act" id="act"></div>
-  <button class="up" id="bUp">条件を変える</button>
+<!-- ===== 一括除外 ===== -->
+<div id="pE" class="page" hidden>
+  <div class="pg">
+    <h1>一括除外</h1>
+    <p class="note" style="margin:0">ここで決めた字は「漢字を選ぶ」に出ません。候補・迷い中に入れた字は出ます。</p>
+    <div class="sec total"><span>除外している字</span><b id="exTotal">0字</b></div>
+    <section class="sec" aria-labelledby="exBadH">
+      <h2 id="exBadH">縁起の悪い言葉</h2>
+      <div id="exBad"></div>
+      <h3>ほかに除外する字</h3>
+      <form id="exAddF" class="srch"><label for="exAdd" class="vh">除外する字</label><input id="exAdd" class="field" placeholder="字を入れる（例: 鬱）" autocomplete="off"><button class="btn">足す</button></form>
+      <div class="kc" id="exAdded"></div>
+    </section>
+    <section class="sec" aria-labelledby="exStH">
+      <h2 id="exStH">画数</h2>
+      <p class="note" style="margin:0 0 8px">押した画数の字を除外します（数字の下は字の数）。</p>
+      <div class="strk" id="exSt"></div>
+      <p><button class="btn wide" id="exStClear">画数の除外をすべて外す</button></p>
+    </section>
+    <section class="sec" aria-labelledby="exOneH">
+      <h2 id="exOneH">一つずつ除外した字 <span id="exOneN"></span></h2>
+      <div id="exOne"></div>
+    </section>
+  </div>
 </div>
-<main>
-  <div class="grid" id="grid"></div>
-  <div id="more"></div>
-</main>
-<nav class="bar" aria-label="候補"><button id="bList" class="btn primary">候補を見る（0字）</button><button id="bFam" class="btn" hidden>家族で使う</button></nav>
+
+<!-- ===== 設定 ===== -->
+<div id="pS" class="page" hidden>
+  <div class="pg">
+    <h1>設定</h1>
+    <section class="sec" id="acct" hidden>
+      <h2 id="acTitle">家族で使う</h2>
+      <div id="acBody"></div>
+    </section>
+    <section class="sec">
+      <h2>表示</h2>
+      <h3>漢字を選ぶの表示</h3>
+      <div class="chips" role="group" aria-label="表示の形"><button class="chip" data-view="card" aria-pressed="true">カード（1 行 1 字）</button><button class="chip" data-view="grid" aria-pressed="false">一覧（4 列）</button></div>
+      <h3><label for="sort">並び順</label></h3>
+      <select id="sort" class="field"><option value="st">画数の少ない順</option><option value="yomi">読みの五十音順</option></select>
+    </section>
+    <section class="sec">
+      <h2>候補を URL で送る</h2>
+      <p class="note">ログインしなくても、今の候補と迷い中の字・メモを URL に入れて送れます（送った後の変更は届きません）。</p>
+      <div class="stack"><button id="bShare" class="btn">URL で送る</button><button id="bRecv" class="btn">受け取った URL を開く</button></div>
+    </section>
+    <section class="sec about">
+      <h2>このサイトについて</h2>
+      <p>名前に使える漢字は、常用漢字（文化庁「常用漢字表」2,136字）と人名用漢字（戸籍法施行規則 別表第三）です。旧字体などを含めて3,000字を収録しています。</p>
+      <p>画数・読み・名のりは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
+      <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。「イメージから探す」の字と「縁起の悪い言葉」の字は、このサイトで選んだ例です。</p>
+      <p>候補は、この端末のブラウザに保存されます。名前を付けて始める（ログインする）と、サーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。パスワードやメールアドレスは使いません。</p>
+    </section>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="画面">
+  <button data-tab="c" id="tabC" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>漢字を選ぶ</button>
+  <button data-tab="e" id="tabE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>一括除外</button>
+  <button data-tab="s" id="tabS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>設定</button>
+</nav>
 <div id="toast" role="status"></div>
+
+<!-- 絞り込み -->
+<div id="sFilter" class="sheet" role="dialog" aria-modal="true" aria-labelledby="fTitle"><div class="panel">
+  <div class="ph"><h2 id="fTitle">絞り込み</h2><button class="btn" data-close>閉じる</button></div>
+  <h3 id="h1b">イメージ</h3>
+  <div class="chips" id="imgs" role="group" aria-labelledby="h1b"></div>
+  <h3 id="h1c">画数</h3>
+  <div class="strokes" id="stp" role="group" aria-labelledby="h1c"></div>
+  <div class="range"><input id="smin" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の下限"><span>画 〜</span><input id="smax" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の上限"><span>画</span></div>
+  <h3>漢字の種類</h3>
+  <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label><label class="check"><input type="checkbox" id="cVar">旧字体など</label></div>
+  <h3><label for="ys">読みの種類（読みを入れたとき）</label></h3>
+  <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">名前での読み（名のり）だけ</option></select>
+  <h3><label for="mean">意味のことば</label></h3>
+  <input id="mean" class="field" placeholder="例: 光、水" autocomplete="off">
+  <h3>習う学年</h3>
+  <div class="chips" id="grades"></div>
+  <h3>選んだ字</h3>
+  <div class="chips"><label class="check"><input type="checkbox" id="undec">まだ選んでいない字だけ</label></div>
+  <div class="fgo"><button class="btn" id="resetAll">すべて外す</button><button class="btn primary" id="fGo">見る</button></div>
+</div></div>
 
 <!-- 字の詳細 -->
 <div id="sDetail" class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="panel">
@@ -167,37 +288,30 @@ textarea.field{min-height:88px}
   <div id="dBody"></div>
 </div></div>
 
-<!-- 候補 -->
-<div id="sList" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lTitle"><div class="panel">
-  <div class="ph"><h2 id="lTitle">わたしの候補</h2><button class="btn" data-close>閉じる</button></div>
-  <div class="acct" id="lAcct" hidden></div>
-  <div class="tabs" role="tablist"><button role="tab" data-t="k">候補 <span id="cK">0</span></button><button role="tab" data-t="h">迷い中 <span id="cH">0</span></button><button role="tab" data-t="x">表示しない <span id="cX">0</span></button></div>
-  <div id="lBody"></div>
-  <div id="lShare" hidden>
-    <p class="note" style="margin-top:14px">候補と迷い中の字、メモを家族に送れます。</p>
-    <button id="bShare" class="btn primary" style="width:100%">家族に送る</button>
-  </div>
-</div></div>
-
 <!-- 送る -->
 <div id="sShare" class="sheet" role="dialog" aria-modal="true" aria-labelledby="hTitle"><div class="panel">
-  <div class="ph"><h2 id="hTitle">家族に送る</h2><button class="btn" data-close>閉じる</button></div>
-  <p style="margin:0 0 8px">候補と迷い中の字、メモをURLに入れて送ります。内容はサーバーに保存しません。</p>
+  <div class="ph"><h2 id="hTitle">URL で送る</h2><button class="btn" data-close>閉じる</button></div>
+  <p style="margin:0 0 8px">候補と迷い中の字、メモを URL に入れて送ります。内容はサーバーに保存しません。</p>
   <h3><label for="shName">あなたの名前（受け取った人に表示）</label></h3>
   <input id="shName" class="field" maxlength="12" placeholder="例: 母、たろう" autocomplete="off">
-  <div style="display:grid;gap:8px;margin-top:14px">
+  <div class="stack" style="margin-top:14px">
     <button id="shNative" class="btn primary" hidden>LINEなどで送る</button>
     <button id="shCopy" class="btn primary">URLをコピーする</button>
   </div>
   <p id="shMsg" aria-live="polite" style="min-height:1.6em;margin:6px 0 0"></p>
-  <details class="more"><summary>URLを見る・共有コードを使う</summary>
+  <details class="kd"><summary>URLを見る・共有コードをコピーする</summary>
     <textarea id="shUrl" class="field" readonly rows="3" aria-label="共有URL"></textarea>
     <p id="shLen" class="note" aria-live="polite"></p>
-    <button id="shCode" class="btn" style="width:100%">共有コードをコピーする</button>
-    <h3><label for="shIn">受け取った共有コードを開く</label></h3>
-    <textarea id="shIn" class="field" rows="2" placeholder="受け取ったURLまたは共有コードを貼り付け"></textarea>
-    <button id="shOpen" class="btn" style="width:100%;margin-top:8px">開く</button>
+    <button id="shCode" class="btn wide">共有コードをコピーする</button>
   </details>
+</div></div>
+
+<!-- 受け取った URL を開く -->
+<div id="sOpen" class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><div class="panel">
+  <div class="ph"><h2 id="oTitle">受け取った URL を開く</h2><button class="btn" data-close>閉じる</button></div>
+  <textarea id="shIn" class="field" rows="3" placeholder="受け取ったURLまたは共有コードを貼り付け" aria-label="受け取ったURLまたは共有コード"></textarea>
+  <p id="oMsg" class="warn" aria-live="polite" style="min-height:1.6em;margin:6px 0"></p>
+  <button id="shOpen" class="btn primary wide">開く</button>
 </div></div>
 
 <!-- 受け取り -->
@@ -205,26 +319,10 @@ textarea.field{min-height:88px}
   <div class="ph"><h2 id="rTitle">届いた候補</h2><button class="btn" data-close>閉じる</button></div>
   <p class="note" style="margin:0">あなたの候補は、まだ変わっていません。字をタップすると詳しく見られます。</p>
   <div id="rBody"></div>
-  <div style="display:grid;gap:8px;margin-top:14px">
+  <div class="stack" style="margin-top:14px">
     <button id="rMerge" class="btn primary">自分の候補に追加する</button>
     <p class="note" style="margin:0">今の候補は残したまま、届いた字を足します。</p>
   </div>
-</div></div>
-
-<!-- ログイン・記録（作りはドット絵バトルと同じ。中身は JS の renderAcct） -->
-<div id="sAcct" class="sheet" role="dialog" aria-modal="true" aria-labelledby="acTitle"><div class="panel">
-  <div class="ph"><h2 id="acTitle">ログイン</h2><button class="btn" data-close>閉じる</button></div>
-  <div id="acBody"></div>
-</div></div>
-
-<!-- このサイトについて -->
-<div id="sAbout" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="panel about">
-  <div class="ph"><h2 id="aTitle">このサイトについて</h2><button class="btn" data-close>閉じる</button></div>
-  <p>名前に使える漢字は、常用漢字（文化庁「常用漢字表」2,136字）と人名用漢字（戸籍法施行規則 別表第三）です。旧字体などを含めて3,000字を収録しています。</p>
-  <p>画数・読み・名のりは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
-  <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。</p>
-  <p>「イメージから探す」の字は、このサイトで選んだ例です。そのイメージに合う字をすべて含むものではありません。</p>
-  <p>候補は、この端末のブラウザに保存されます。名前を入れて始める（ログインする）と、サーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。機種変更や別の端末でも、合言葉かパスキーで続きから使えます。パスワードやメールアドレスは使いません。</p>
 </div></div>
 
 <script src="vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
@@ -234,7 +332,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const HAN=/\p{Script=Han}/u, HANG=/\p{Script=Han}/gu;
-const LABEL={k:'候補',h:'迷い中',x:'表示しない'};
+const LABEL={k:'候補',h:'迷い中',x:'除外'};
 const IMG=[
  ['光・明るい','光明輝照晴陽昭朗昌晟暉洸煌熙燦燿瑛皓耀晃旭晄'],
  ['空・太陽','空天宙宇昊穹晴陽旭昇晏雲'],
@@ -255,20 +353,30 @@ const IMG=[
  ['おだやか・和','和穏安寧静泰平康凪靖柔悠'],
  ['飛ぶ・つばさ','飛翔羽翼鳳鳥鶴颯舞'],
 ].map(([label,cs],i)=>({id:'i'+i,label,set:new Set(cs)}));
-const IMG_FIRST=8;
+// 縁起の悪い言葉（このサイトで選んだ例）。データにない字は読み込み後に落とす。
+// 意味の文から言葉で探すと「離」で「距離」が当たるなど外れが多いので、字を選んで並べている
+const BAD=[
+ ['d','死・別れ','死亡逝葬墓棺骸骨霊弔悼喪訃忌寡孤別離滅没枯'],
+ ['s','病気・苦しみ','病疾患疫症痛苦傷疲弱衰窮困貧乏飢餓憂悲哀愁嘆泣涙寂惨'],
+ ['w','争い・罪','争戦闘殺斬刑罰罪犯賊盗獄囚奴隷敵乱暴襲撃戰爭鬪'],
+ ['b','悪い・不吉','悪凶邪魔鬼妖怪呪怨恨憎嫌妬嫉毒災禍厄崩壊破裂腐汚醜卑劣愚狂偽虚闇損失敗負逃捨惡壞'],
+].map(([id,label,cs])=>({id,label,cs:[...new Set(cs)]}));
 const STP=[['','すべて'],['a','1〜5',1,5],['b','6〜10',6,10],['c','11〜15',11,15],['d','16〜',16,99]];
 const DEF_F=()=>({kw:'',img:'',stp:'',smin:'',smax:'',joyo:true,jin:true,vari:false,ys:'all',mean:'',grades:[],undec:false,sort:'st'});
-let ALL=[],BYC=new Map(),ORD={},VIEW=[],shown=0,LOOK=null;
-let S={marks:{},order:[],memo:{},name:'',f:DEF_F()};
+const DEF_UI=()=>({tab:'c',seg:'all',view:'card'});
+const DEF_EX=()=>({cats:[],add:[],keep:[],strokes:[]});
+let ALL=[],BYC=new Map(),ORD={},VIEW=[],shown=0,LOOK=null,EXS=new Set(),STC={};
+let S={marks:{},order:[],memo:{},name:'',f:DEF_F(),ui:DEF_UI(),ex:DEF_EX()};
 let RECV=null;
-const PAGE=80;
 
 /* ---------- 保存 ---------- */
 function save(){ try{localStorage.setItem('kn2',JSON.stringify(S))}catch(e){} }
+const strs=v=>Array.isArray(v)?v.filter(s=>typeof s==='string'&&s.length<=4):[];
+function normEx(e){ e=e||{}; return {cats:strs(e.cats).filter(id=>BAD.some(b=>b.id===id)),add:[...new Set(strs(e.add))].slice(0,300),keep:[...new Set(strs(e.keep))].slice(0,300),strokes:Array.isArray(e.strokes)?[...new Set(e.strokes.filter(n=>Number.isInteger(n)&&n>0&&n<60))]:[]}; }
 function load(){ try{
   let t=localStorage.getItem('kn2'), o=t?JSON.parse(t):null;
   if(!o){ const t1=localStorage.getItem('kn1'); if(t1){const p=JSON.parse(t1); o={marks:p.marks,memo:p.memo}} }
-  if(o) S={marks:o.marks||{},order:o.order||Object.keys(o.marks||{}),memo:o.memo||{},name:o.name||'',f:Object.assign(DEF_F(),o.f||{})};
+  if(o) S={marks:o.marks||{},order:o.order||Object.keys(o.marks||{}),memo:o.memo||{},name:o.name||'',f:Object.assign(DEF_F(),o.f||{}),ui:Object.assign(DEF_UI(),o.ui||{}),ex:normEx(o.ex)};
 }catch(e){} }
 
 /* ---------- データ ---------- */
@@ -279,17 +387,39 @@ async function init(){
   ALL=d.map((x,i)=>{x.i=i;x.ja=x.meaning_ja||'';x.on=x.on||[];x.kun=x.kun||[];x.nanori=x.nanori||[];
     x.onH=x.on.map(hira);x.kunH=x.kun.map(k=>hira(k).replace(/[.\-]/g,''));x.nanH=x.nanori.map(hira);
     x.key=(x.onH[0]||x.kunH[0]||x.nanH[0]||'ん');return x});
-  ALL.forEach(x=>BYC.set(x.c,x));
+  ALL.forEach(x=>{BYC.set(x.c,x); STC[x.strokes]=(STC[x.strokes]||0)+1;});
+  ALL.forEach(v=>{ const b=v.variant_of&&v.variant_of!==v.c&&BYC.get(v.variant_of); if(b)(b.vars=b.vars||[]).push(v.c); });
+  BAD.forEach(b=>{ b.cs=b.cs.filter(c=>BYC.has(c)); b.set=new Set(b.cs); });
   ORD.st=[...ALL].sort((a,b)=>a.strokes-b.strokes||a.i-b.i);
   ORD.yomi=[...ALL].sort((a,b)=>a.key.localeCompare(b.key,'ja')||a.strokes-b.strokes);
-  buildControls(); syncForm(); applyFilter(); updateCounts();
+  buildControls(); calcEx(); syncForm(); showTab(S.ui.tab,true); applyFilter(); updateCounts();
   handleHash(); window.addEventListener('hashchange',handleHash);
   initAccount();
 }
 
+/* ---------- 一括除外の計算 ---------- */
+// 縁起の悪い言葉（入れた分類の字から、戻した字を除く）と足した字。画数は isEx で見る
+function calcEx(){
+  const s=new Set(), e=S.ex;
+  BAD.forEach(b=>{ if(e.cats.includes(b.id)) b.cs.forEach(c=>s.add(c)); });
+  e.add.forEach(c=>{ if(BYC.has(c))s.add(c); });
+  e.keep.forEach(c=>s.delete(c));
+  EXS=s;
+}
+const isEx=x=>EXS.has(x.c)||S.ex.strokes.includes(x.strokes);
+function exReason(x){
+  const r=[], e=S.ex;
+  if(!e.keep.includes(x.c)) BAD.forEach(b=>{ if(e.cats.includes(b.id)&&b.set.has(x.c)) r.push(b.label); });
+  if(e.add.includes(x.c)) r.push('足した字');
+  if(e.strokes.includes(x.strokes)) r.push(x.strokes+'画');
+  return r;
+}
+const exCount=()=>ALL.filter(isEx).length;
+
 /* ---------- 条件 ---------- */
 function otherCount(){const f=S.f,d=DEF_F();let n=0;
   if(f.smin||f.smax)n++; if(f.joyo!==d.joyo||f.jin!==d.jin||f.vari!==d.vari)n++; if(f.ys!=='all')n++; if(f.mean.trim())n++; if(f.grades.length)n++; if(f.undec)n++; return n}
+function filterCount(){ const f=S.f; return (f.img?1:0)+(f.stp?1:0)+otherCount(); }
 function readingOf(x,y){
   if(y){ const groups=S.f.ys==='on'?[[x.on,x.onH]]:S.f.ys==='kun'?[[x.kun,x.kunH]]:S.f.ys==='nan'?[[x.nanori,x.nanH]]:[[x.kun,x.kunH],[x.nanori,x.nanH],[x.on,x.onH]];
     for(const [o,h] of groups){const i=h.findIndex(v=>v.includes(y)); if(i>=0)return o===x.kun?kunDisp(o[i]):o[i];} }
@@ -297,14 +427,16 @@ function readingOf(x,y){
 }
 let Y='';
 function applyFilter(){
-  const f=S.f, kw=f.kw.trim(); const msg=[]; LOOK=null; Y='';
-  if(HAN.test(kw)){
+  const f=S.f, kw=f.kw.trim(), seg=S.ui.seg; const msg=[]; LOOK=null; Y='';
+  if(seg!=='all'){
+    VIEW=listOf(seg).map(c=>BYC.get(c)).filter(Boolean);
+  } else if(HAN.test(kw)){
     const cs=[...new Set(kw.match(HANG))]; const ok=cs.filter(c=>BYC.has(c)), ng=cs.filter(c=>!BYC.has(c));
     LOOK=cs; VIEW=ok.map(c=>BYC.get(c));
-    ok.forEach(c=>{const x=BYC.get(c); if(cs.length<=3) msg.push(['ok',`「${c}」は名前に使えます（${x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':'人名用漢字・'+(x.variant_of||'')+'の旧字体など'}）。`])});
+    ok.forEach(c=>{const x=BYC.get(c); if(cs.length<=3) msg.push(['ok',`「${c}」は名前に使えます（${kindOf(x)}）。`+(isEx(x)?`一括除外（${exReason(x).join('・')}）に入っています。`:'')])});
     if(cs.length>3&&ok.length) msg.push(['ok',`入力した${cs.length}字のうち${ok.length}字は名前に使えます。`]);
     if(ng.length) msg.push(['ng',`「${ng.join('」「')}」は名前に使えません。常用漢字にも人名用漢字にも入っていない字です。`]);
-    msg.push(['',`漢字を入力している間は、イメージや画数の条件は使いません。`]);
+    msg.push(['',`漢字を入力している間は、絞り込みと一括除外の条件は使いません。`]);
   } else {
     const y=hira(kw).replace(/[^ぁ-ゖー]/g,''); Y=y;
     if(kw&&!y) msg.push(['ng','読みは、ひらがなかカタカナで入力してください。']);
@@ -313,85 +445,138 @@ function applyFilter(){
     if(f.smin)lo=+f.smin; if(f.smax)hi=+f.smax;
     const m=f.mean.trim();
     VIEW=(ORD[f.sort]||ORD.st).filter(x=>{
+      const st=S.marks[x.c]; if(st==='x')return false; if(f.undec&&st)return false;
+      if(!st&&isEx(x))return false;  // 候補・迷い中に入れた字は、一括除外に当たっても出す
       if(img){ if(!img.has(x.c))return false; }
       else { if(x.cat==='joyo'&&!f.joyo)return false; if(x.cat==='jinmei'&&!f.jin)return false; if(x.cat==='jinmei_variant'&&!f.vari)return false; }
       if(x.strokes<lo||x.strokes>hi)return false;
       if(y){const a=f.ys==='on'?x.onH:f.ys==='kun'?x.kunH:f.ys==='nan'?x.nanH:[...x.onH,...x.kunH,...x.nanH]; if(!a.some(v=>v.includes(y)))return false}
       if(m&&!x.ja.includes(m))return false;
       if(f.grades.length&&!(x.grade!=null&&f.grades.includes(x.grade)))return false;
-      const st=S.marks[x.c]; if(st==='x')return false; if(f.undec&&st)return false;
       return true;
     });
   }
   $('#msg').innerHTML=msg.map(([c,t])=>`<p class="${c}">${esc(t)}</p>`).join('');
+  $('#grid').className=S.ui.view==='grid'?'grid':'cards';
   shown=0; $('#grid').innerHTML=''; renderMore(); renderActive();
 }
 function renderActive(){
-  const f=S.f, a=[];
-  if(f.kw.trim()) a.push([HAN.test(f.kw)?'漢字: '+f.kw.trim():'読み: '+f.kw.trim(),()=>{f.kw=''}]);
-  if(f.img) a.push(['イメージ: '+IMG.find(g=>g.id===f.img).label,()=>{f.img=''}]);
-  if(f.stp) a.push([STP.find(s=>s[0]===f.stp)[1]+'画',()=>{f.stp=''}]);
-  const n=otherCount(); if(n) a.push([`その他の条件 ${n}件`,()=>{const s=f.sort;S.f=Object.assign(DEF_F(),{kw:f.kw,img:f.img,stp:f.stp,sort:s})}]);
+  const f=S.f, a=[], all=S.ui.seg==='all';
+  if(all){
+    if(f.kw.trim()) a.push([HAN.test(f.kw)?'漢字: '+f.kw.trim():'読み: '+f.kw.trim(),()=>{f.kw=''}]);
+    if(f.img) a.push(['イメージ: '+IMG.find(g=>g.id===f.img).label,()=>{f.img=''}]);
+    if(f.stp) a.push([STP.find(s=>s[0]===f.stp)[1]+'画',()=>{f.stp=''}]);
+    const n=otherCount(); if(n) a.push([`その他 ${n}件`,()=>{const s=f.sort;S.f=Object.assign(DEF_F(),{kw:f.kw,img:f.img,stp:f.stp,sort:s})}]);
+  }
   $('#act').innerHTML=a.map((v,i)=>`<button data-i="${i}" aria-label="${esc(v[0])}の条件を外す">${esc(v[0])} ✕</button>`).join('');
-  $('#act').onclick=e=>{const b=e.target.closest('button'); if(!b)return; a[+b.dataset.i][1](); save(); syncForm(); applyFilter();};
-  $('#cnt').textContent=a.length?`${VIEW.length.toLocaleString()}字`:`全${VIEW.length.toLocaleString()}字を表示中`;
-  $('#moreN').textContent=n?`（${n}件を指定中）`:'';
+  $('#act').onclick=e=>{const b=e.target.closest('button'); if(!b)return; a[+b.dataset.i][1](); changed();};
+  $('#cnt').textContent=`${VIEW.length.toLocaleString()}字`;
+  const n=filterCount(); $('#bFilter').textContent=n?`絞り込み ${n}`:'絞り込み'; $('#bFilter').classList.toggle('on',!!n);
+  $('#fGo').textContent=`${VIEW.length.toLocaleString()}字を見る`;
+  const ex=exCount(); $('#exLink').hidden=!(all&&ex&&!LOOK); $('#exLink').textContent=`除外 ${ex.toLocaleString()}字`;
 }
+const kindOf=x=>x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':`人名用漢字・${x.variant_of||''}の旧字体など`;
+const kindShort=x=>x.cat==='joyo'?'常用':x.cat==='jinmei'?'人名用':'旧字体など';
+const gradeOf=x=>x.grade&&x.grade<=6?'小'+x.grade:x.grade===8?'中学以上':'';
 function cellHTML(x){
   const m=S.marks[x.c]; const r=readingOf(x,Y);
   return `<button class="cell" data-c="${esc(x.c)}" ${m?`data-m="${m}"`:''} aria-label="${esc(x.c)}、${x.strokes}画、${esc(r)}${m?'、'+LABEL[m]:''}">${m?`<span class="m" aria-hidden="true">${LABEL[m]}</span>`:''}<span class="c kj" aria-hidden="true">${esc(x.c)}</span><span class="s" aria-hidden="true">${x.strokes}画</span><span class="r" aria-hidden="true">${esc(r)}</span></button>`;
 }
+function cardHTML(x){
+  const m=S.marks[x.c], c=esc(x.c);
+  const nan=x.nanori.slice(0,8).join('・')+(x.nanori.length>8?` ほか${x.nanori.length-8}`:'');
+  const rows=[['音',x.on.join('・')],['訓',x.kun.map(kunDisp).join('・')],['名のり',nan]];
+  const vars=x.old||(x.vars||[]).join('');
+  if(vars)rows.push(['旧字体',vars]); else if(x.variant_of)rows.push(['新字体',x.variant_of]);
+  const ex=m&&isEx(x)?exReason(x):[];
+  return `<article class="card" data-c="${c}" ${m?`data-m="${m}"`:''}>
+    <button class="bigc kj" data-open aria-label="${c}の詳細">${c}</button>
+    <div><div class="hd"><b>${x.strokes}画</b><span>${kindShort(x)}</span>${gradeOf(x)?`<span>${gradeOf(x)}</span>`:''}${m?`<b style="color:var(--${m})">${LABEL[m]}</b>`:''}</div>
+      <p class="mean">${esc(x.ja||'—')}${x.meaning_ja_conf==='低'?'<small class="note">（要確認）</small>':''}</p>
+      <dl>${rows.filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>
+    ${S.memo[x.c]?`<p class="memo">メモ: ${esc(S.memo[x.c])}</p>`:''}
+    ${ex.length?`<p class="exn">一括除外に当たる字（${esc(ex.join('・'))}）</p>`:''}
+    <div class="mk" role="group" aria-label="${c}をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${LABEL[v]}</button>`).join('')}</div>
+  </article>`;
+}
+const itemOf=x=>S.ui.view==='grid'?cellHTML(x):cardHTML(x);
+const pageSize=()=>S.ui.view==='grid'?120:40;
 function renderMore(){
-  const end=Math.min(shown+PAGE,VIEW.length); let h=''; for(let i=shown;i<end;i++)h+=cellHTML(VIEW[i]);
+  const end=Math.min(shown+pageSize(),VIEW.length); let h=''; for(let i=shown;i<end;i++)h+=itemOf(VIEW[i]);
   $('#grid').insertAdjacentHTML('beforeend',h); shown=end;
   const mo=$('#more');
-  if(!VIEW.length&&!LOOK){ mo.innerHTML='<div class="empty"><p>条件に合う字がありません。</p><button class="btn" id="emptyReset">条件をすべて外す</button></div>'; $('#emptyReset').onclick=resetAll; }
+  if(!VIEW.length&&!LOOK){
+    if(S.ui.seg!=='all') mo.innerHTML=`<div class="empty"><p>${S.ui.seg==='k'?'まだありません。字の「候補」を押すと、ここに並びます。':'まだありません。決めきれない字は「迷い中」にしておけます。'}</p></div>`;
+    else { mo.innerHTML='<div class="empty"><p>条件に合う字がありません。</p><button class="btn" id="emptyReset">絞り込みをすべて外す</button></div>'; $('#emptyReset').onclick=resetAll; }
+  }
   else mo.textContent=shown<VIEW.length?'続きを読み込み中…':'';
 }
-new IntersectionObserver(es=>{if(es[0].isIntersecting&&shown<VIEW.length)renderMore()},{rootMargin:'800px'}).observe($('#more'));
-function refreshCell(c){ const el=$(`#grid .cell[data-c="${CSS.escape(c)}"]`); const x=BYC.get(c); if(el&&x) el.outerHTML=cellHTML(x); }
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&shown<VIEW.length&&S.ui.tab==='c')renderMore()},{rootMargin:'800px'}).observe($('#more'));
+function refreshCell(c){ const el=$(`#grid [data-c="${CSS.escape(c)}"]`); const x=BYC.get(c); if(el&&x) el.outerHTML=itemOf(x); }
 function updateCounts(){
   const c={k:0,h:0,x:0}; for(const v of Object.values(S.marks)) c[v]++;
-  $('#bList').textContent=c.h?`候補 ${c.k}字・迷い中 ${c.h}字`:`候補を見る（${c.k}字）`;
-  $('#cK').textContent=c.k; $('#cH').textContent=c.h; $('#cX').textContent=c.x;
+  $('#cK').textContent=c.k; $('#cH').textContent=c.h;
   return c;
 }
+// 一覧を作り直す。重ねた画面が開いている・ほかのタブを見ている間は、戻った時に作り直す
+let dirty=false;
+function refilter(){ if(S.ui.tab==='c'&&!stack.length){ dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y); } else dirty=true; }
 
 /* ---------- 入力部品 ---------- */
 function buildControls(){
-  const chip=g=>`<button class="chip" data-img="${g.id}" aria-pressed="false">${esc(g.label)}</button>`;
-  $('#imgs').innerHTML=IMG.slice(0,IMG_FIRST).map(chip).join(''); $('#imgs2').innerHTML=IMG.slice(IMG_FIRST).map(chip).join('');
+  $('#imgs').innerHTML=IMG.map(g=>`<button class="chip" data-img="${g.id}" aria-pressed="false">${esc(g.label)}</button>`).join('');
   $('#stp').innerHTML=STP.map(s=>`<button class="chip" data-stp="${s[0]}" aria-pressed="false" aria-label="${s[0]?s[1]+'画':'画数すべて'}">${s[1]}</button>`).join('');
   $('#grades').innerHTML=[1,2,3,4,5,6].map(g=>`<label class="check"><input type="checkbox" value="${g}">小${g}</label>`).join('')+'<label class="check"><input type="checkbox" value="8">中学以上</label>';
 }
 function syncForm(){ const f=S.f;
-  $('#kw').value=f.kw; $('#kwClear').hidden=!f.kw;
+  $('#kw').value=f.kw;
   $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.img===f.img)));
-  if(f.img&&IMG.findIndex(g=>g.id===f.img)>=IMG_FIRST){ $('#imgs2').hidden=false; $('#imgMore').hidden=true; }
   $$('[data-stp]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stp===f.stp&&!(f.smin||f.smax))));
   $('#smin').value=f.smin; $('#smax').value=f.smax; $('#cJoyo').checked=f.joyo; $('#cJin').checked=f.jin; $('#cVar').checked=f.vari;
   $('#ys').value=f.ys; $('#mean').value=f.mean; $('#undec').checked=f.undec; $('#sort').value=f.sort;
   $$('#grades input').forEach(i=>i.checked=f.grades.includes(+i.value));
+  $$('[data-seg]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.seg===S.ui.seg)));
+  $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===S.ui.view)));
 }
-function changed(){ save(); syncForm(); applyFilter(); }
-$('#kw').addEventListener('input',e=>{S.f.kw=e.target.value; $('#kwClear').hidden=!S.f.kw; save(); applyFilter();});
-$('#kw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur(); $('#stick').scrollIntoView({behavior:'smooth'});}});
-$('#kwClear').addEventListener('click',()=>{S.f.kw=''; changed(); $('#kw').focus();});
+// 絞り込みを変えたら「すべて」に戻して見せる
+function changed(){ if(S.ui.seg!=='all')S.ui.seg='all'; save(); syncForm(); applyFilter(); }
+$('#kw').addEventListener('input',e=>{S.f.kw=e.target.value; changed();});
+$('#kw').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-img]'); if(g){S.f.img=S.f.img===g.dataset.img?'':g.dataset.img; changed();}
   const s=e.target.closest('[data-stp]'); if(s){S.f.stp=s.dataset.stp; S.f.smin=''; S.f.smax=''; changed();}
+  const sg=e.target.closest('[data-seg]'); if(sg){S.ui.seg=sg.dataset.seg; save(); syncForm(); applyFilter(); scrollTo(0,0);}
+  const v=e.target.closest('[data-view]'); if(v&&v.dataset.view!==S.ui.view){S.ui.view=v.dataset.view; save(); syncForm(); dirty=true; if(S.ui.tab==='c'){ const top=$('#head').offsetTop; applyFilter(); dirty=false; if(scrollY>top)scrollTo(0,top); }}
 });
-$('#imgMore').addEventListener('click',e=>{$('#imgs2').hidden=false; e.target.hidden=true; $('#imgs2 button').focus();});
-$('#smin').addEventListener('input',e=>{S.f.smin=e.target.value; S.f.stp=''; save(); syncForm(); applyFilter();});
-$('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; save(); syncForm(); applyFilter();});
+$('#smin').addEventListener('input',e=>{S.f.smin=e.target.value; S.f.stp=''; changed();});
+$('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; changed();});
 [['#cJoyo','joyo'],['#cJin','jin'],['#cVar','vari'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
 $('#ys').addEventListener('change',e=>{S.f.ys=e.target.value; changed();});
-$('#sort').addEventListener('change',e=>{S.f.sort=e.target.value; changed();});
-$('#mean').addEventListener('input',e=>{S.f.mean=e.target.value; save(); applyFilter();});
+$('#sort').addEventListener('change',e=>{S.f.sort=e.target.value; save(); dirty=true; toast(e.target.selectedOptions[0].textContent+'にしました');});
+$('#mean').addEventListener('input',e=>{S.f.mean=e.target.value; changed();});
 $('#grades').addEventListener('change',()=>{S.f.grades=$$('#grades input:checked').map(i=>+i.value); changed();});
 function resetAll(){ const s=S.f.sort; S.f=DEF_F(); S.f.sort=s; changed(); }
 $('#resetAll').addEventListener('click',resetAll);
-$('#bUp').addEventListener('click',()=>{ scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>$('#kw').focus({preventScroll:true}),400); });
+$('#bFilter').addEventListener('click',()=>{ if(S.ui.seg!=='all'){S.ui.seg='all'; save(); syncForm(); applyFilter();} openSheet('#sFilter'); });
+$('#fGo').addEventListener('click',()=>{ closeTop(); scrollTo(0,0); });
+$('#exLink').addEventListener('click',()=>showTab('e'));
+$('#sync').addEventListener('click',()=>{ showTab('s'); });
+
+/* ---------- タブ ---------- */
+const PAGES={c:'#pC',e:'#pE',s:'#pS'}, SCROLL={};
+function showTab(t,first){
+  if(!PAGES[t])t='c';
+  if(!first)SCROLL[S.ui.tab]=scrollY;
+  const same=S.ui.tab===t&&!first;
+  S.ui.tab=t; if(!first)save();  // 開いた時は保存しない（読み込み前の中身で上書きしない）
+  Object.entries(PAGES).forEach(([k,id])=>{ $(id).hidden=k!==t; });
+  $$('.tabbar [data-tab]').forEach(b=>{ if(b.dataset.tab===t)b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  if(t==='e')renderEx();
+  if(t==='s')renderAcct();
+  if(t==='c'&&dirty&&!first){ dirty=false; applyFilter(); }
+  if(same) scrollTo({top:0,behavior:'smooth'}); else scrollTo(0,SCROLL[t]||0);
+}
+$$('.tabbar [data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
 /* ---------- シート（重ねて開ける） ---------- */
 const stack=[];
@@ -399,12 +584,10 @@ function openSheet(id){ const s=$(id); if(stack.some(o=>o.s===s))return; stack.p
 function closeTop(){ const o=stack.pop(); if(!o)return; o.s.classList.remove('open'); if(!stack.length)document.body.style.overflow=''; onClose(o.s.id); if(o.back&&document.contains(o.back))o.back.focus(); }
 document.addEventListener('click',e=>{ if(e.target.matches('[data-close]')||e.target.classList.contains('sheet'))closeTop(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeTop(); });
-let dirty=false;
 function onClose(id){
-  if(id==='sDetail'){ if(stack.some(o=>o.s.id==='sList'))renderList(); if(stack.some(o=>o.s.id==='sRecv'))renderRecv(); if(dirty&&!stack.length){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);} }
-  if(id==='sList'&&dirty){dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y);}
+  if(id==='sDetail'){ if(stack.some(o=>o.s.id==='sRecv'))renderRecv(); if(S.ui.tab==='e')renderEx(); }
   if(id==='sRecv'){ RECV=null; clearHash(); }
-  if(id==='sAcct') JOIN=null;
+  if(dirty&&!stack.length&&S.ui.tab==='c')refilter();
 }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3200); }
 
@@ -414,49 +597,84 @@ function setMark(c,v){
   else { delete S.marks[c]; S.order=S.order.filter(k=>k!==c); }
   save(); touch(c); updateCounts(); refreshCell(c); dirty=true;
 }
+const markToast=(c,v)=>!S.marks[c]?`「${c}」の選択を外しました`:v==='k'?`「${c}」を候補に入れました`:v==='h'?`「${c}」を迷い中にしました`:`「${c}」を除外しました（一括除外の画面で戻せます）`;
+$('#grid').addEventListener('click',e=>{
+  const mk=e.target.closest('.mk button');
+  if(mk){ const c=mk.closest('[data-c]').dataset.c, v=mk.dataset.v; setMark(c,S.marks[c]===v?undefined:v);
+    const nb=$(`#grid [data-c="${CSS.escape(c)}"] .mk [data-v="${v}"]`); if(nb)nb.focus({preventScroll:true}); toast(markToast(c,v)); return; }
+  const b=e.target.closest('[data-c]'); if(!b)return;
+  const list=VIEW.map(x=>x.c); openDetail(list,list.indexOf(b.dataset.c));
+});
 
 /* ---------- 字の詳細 ---------- */
 let NAV=[],NI=0;
-$('#grid').addEventListener('click',e=>{ const b=e.target.closest('.cell'); if(!b)return; const list=VIEW.map(x=>x.c); openDetail(list,list.indexOf(b.dataset.c)); });
 function openDetail(list,i){ NAV=list; NI=Math.max(0,i); renderDetail(); openSheet('#sDetail'); }
 function renderDetail(){
   const c=NAV[NI], x=BYC.get(c); if(!x)return; const m=S.marks[c];
-  const kind=x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':`人名用漢字（「${x.variant_of}」の旧字体など）`;
-  const vars=ALL.filter(v=>v.variant_of===c&&v.c!==c).map(v=>v.c);
-  const nan=x.nanori.slice(0,8).join('・')+(x.nanori.length>8?` ほか${x.nanori.length-8}`:'');
-  const rows=[['意味',x.ja+(x.meaning_ja_conf==='低'?'（要確認）':'')],['音読み',x.on.join('・')||'—'],['訓読み',x.kun.map(kunDisp).join('・')||'—'],['名のり',nan||'—'],['画数',x.strokes+'画'],['種類',kind]];
+  const vars=x.vars||[];
+  const nan=x.nanori.join('・');
+  const rows=[['意味',x.ja+(x.meaning_ja_conf==='低'?'（要確認）':'')],['音読み',x.on.join('・')||'—'],['訓読み',x.kun.map(kunDisp).join('・')||'—'],['名のり',nan||'—'],['画数',x.strokes+'画'],['種類',kindOf(x)]];
   if(x.old)rows.push(['旧字体',x.old]); if(vars.length)rows.push(['旧字体など',vars.join(' ')]);
-  if(x.grade&&x.grade<=6)rows.push(['学年','小学'+x.grade+'年']); else if(x.grade===8)rows.push(['学年','中学以上']);
+  if(gradeOf(x))rows.push(['学年',x.grade<=6?'小学'+x.grade+'年':'中学以上']);
+  if(isEx(x))rows.push(['一括除外',exReason(x).join('・')]);
   $('#dTitle').textContent=NAV.length>1?`字の詳細（${NI+1} / ${NAV.length}）`:'字の詳細';
   $('#dBody').innerHTML=`<p class="big kj" aria-label="${esc(c)}">${esc(c)}</p>
-   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+   <dl class="dl">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
    <div class="marks" role="group" aria-label="この字をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${v==='k'?'候補に入れる':LABEL[v]}${m===v?'<br><small>選択中</small>':''}</button>`).join('')}</div>
    ${NAV.length>1?`<div class="nav"><button class="btn" id="dPrev" ${NI===0?'disabled':''}>‹ 前の字</button><button class="btn" id="dNext" ${NI>=NAV.length-1?'disabled':''}>次の字 ›</button></div>`:''}
-   <h3><label for="dMemo">メモ（家族に送るときに一緒に届きます）</label></h3><textarea id="dMemo" class="field" maxlength="80" placeholder="例: おじいちゃんの名前から一字">${esc(S.memo[c]||'')}</textarea>`;
-  $('#dBody .marks').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const v=b.dataset.v; setMark(c,S.marks[c]===v?undefined:v); renderDetail(); $(`#dBody .marks [data-v="${v}"]`).focus(); toast(!S.marks[c]?`「${c}」の選択を外しました`:v==='k'?`「${c}」を候補に入れました`:v==='h'?`「${c}」を迷い中にしました`:`「${c}」を一覧に出さないようにしました`);};
+   <h3><label for="dMemo">メモ（家族にも見えます）</label></h3><textarea id="dMemo" class="field" maxlength="80" placeholder="例: おじいちゃんの名前から一字">${esc(S.memo[c]||'')}</textarea>`;
+  $('#dBody .marks').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const v=b.dataset.v; setMark(c,S.marks[c]===v?undefined:v); renderDetail(); $(`#dBody .marks [data-v="${v}"]`).focus(); toast(markToast(c,v));};
   const p=$('#dPrev'),n=$('#dNext');
   if(p)p.onclick=()=>{NI--; renderDetail(); ($('#dPrev:not(:disabled)')||$('#dNext')).focus();};
   if(n)n.onclick=()=>{NI++; renderDetail(); ($('#dNext:not(:disabled)')||$('#dPrev')).focus();};
-  $('#dMemo').oninput=e=>{const v=e.target.value.trim(); if(v)S.memo[c]=v; else delete S.memo[c]; save(); touch(c);};
+  $('#dMemo').oninput=e=>{const v=e.target.value.trim(); if(v)S.memo[c]=v; else delete S.memo[c]; save(); touch(c); dirty=true;};
   $('#sDetail .panel').scrollTop=0;
 }
 
-/* ---------- 候補 ---------- */
-let tab='k';
+/* ---------- 一括除外 ---------- */
 function listOf(t){ return S.order.filter(c=>S.marks[c]===t); }
 function itemHTML(c,memo){ const x=BYC.get(c)||{on:[],kun:[]}; return `<button class="item" data-open="${esc(c)}"><span class="c kj" aria-hidden="true">${esc(c)}</span><span><b>${esc(c)}</b>　${x.strokes||'?'}画　<small>${esc(readingOf(x,''))}</small>${esc(x.ja||'')}${memo?`<br><span class="memo">メモ: ${esc(memo)}</span>`:''}</span></button>`; }
-function renderList(){
-  const c=updateCounts();
-  $$('#sList .tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
-  const cs=listOf(tab);
-  const empty={k:'まだありません。一覧の字をタップして「候補に入れる」を押すと、ここに並びます。',h:'まだありません。決めきれない字は「迷い中」にしておけます。',x:'まだありません。「表示しない」にした字は一覧に出なくなり、ここで戻せます。'}[tab];
-  $('#lBody').innerHTML=cs.length?cs.map(k=>itemHTML(k,S.memo[k])).join(''):`<p class="note">${empty}</p>`;
-  $('#lShare').hidden=!(c.k+c.h);
-  renderAcctLine();
+function exChanged(){ calcEx(); save(); touchEx(); renderEx(); dirty=true; }
+function renderEx(){
+  const e=S.ex;
+  $('#exTotal').textContent=`${exCount().toLocaleString()}字`;
+  $('#exBad').innerHTML=BAD.map(b=>{
+    const on=e.cats.includes(b.id), n=b.cs.filter(c=>!e.keep.includes(c)).length;
+    return `<button class="sw" data-cat="${b.id}" aria-pressed="${on}"><span class="t">${esc(b.label)}<small>${on?`${n}字を除外中`:`${b.cs.length}字`}</small></span><span class="k" aria-hidden="true"></span></button>
+      <details class="kd" data-kd="${b.id}"><summary>字を見る${on?'・一つずつ戻す':''}</summary><div class="kc">${b.cs.map(c=>`<button class="kj" data-kc="${esc(c)}" aria-pressed="${on&&!e.keep.includes(c)}" ${on?'':'disabled'} aria-label="${esc(c)}">${esc(c)}</button>`).join('')}</div></details>`;
+  }).join('');
+  $('#exAdded').innerHTML=e.add.filter(c=>BYC.has(c)).map(c=>`<button class="kj add" data-rm="${esc(c)}" aria-label="${esc(c)}を除外から外す">${esc(c)}</button>`).join('')||'';
+  $('#exSt').innerHTML=Object.keys(STC).map(Number).sort((a,b)=>a-b).map(n=>`<button data-exs="${n}" aria-pressed="${e.strokes.includes(n)}" aria-label="${n}画（${STC[n]}字）">${n}<small>${STC[n]}</small></button>`).join('');
+  $('#exStClear').hidden=!e.strokes.length;
+  const xs=listOf('x');
+  $('#exOneN').textContent=xs.length?`（${xs.length}字）`:'';
+  $('#exOne').innerHTML=xs.length?xs.map(c=>itemHTML(c,S.memo[c])).join('')+'<p class="note">字を押すと、詳細で「除外」を外せます。</p>':'<p class="note" style="margin:0">字の「除外」を押すと、ここに並びます。</p>';
 }
-$('#bList').addEventListener('click',()=>{ tab='k'; renderList(); openSheet('#sList'); });
-$('#sList .tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b){tab=b.dataset.t; renderList();}});
-$('#lBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]'); if(b){const l=listOf(tab); openDetail(l,l.indexOf(b.dataset.open));}});
+$('#exBad').addEventListener('click',e=>{
+  const sw=e.target.closest('[data-cat]');
+  if(sw){ const id=sw.dataset.cat, b=BAD.find(b=>b.id===id), on=S.ex.cats.includes(id);
+    const open=$(`[data-kd="${id}"]`).open;
+    S.ex.cats=on?S.ex.cats.filter(x=>x!==id):[...S.ex.cats,id];
+    if(on)S.ex.keep=S.ex.keep.filter(c=>!b.set.has(c));  // 切ったら、その分類で戻した字も忘れる
+    exChanged(); if(open)$(`[data-kd="${id}"]`).open=true;
+    toast(on?`「${b.label}」の除外を外しました`:`「${b.label}」の字を除外しました`); return; }
+  const kc=e.target.closest('[data-kc]');
+  if(kc){ const c=kc.dataset.kc, id=kc.closest('[data-kd]').dataset.kd;
+    S.ex.keep=S.ex.keep.includes(c)?S.ex.keep.filter(x=>x!==c):[...S.ex.keep,c];
+    exChanged(); $(`[data-kd="${id}"]`).open=true; const nb=$(`[data-kd="${id}"] [data-kc="${CSS.escape(c)}"]`); if(nb)nb.focus(); }
+});
+$('#exAddF').addEventListener('submit',e=>{
+  e.preventDefault(); const v=$('#exAdd').value, cs=[...new Set(v.match(HANG)||[])];
+  const ok=cs.filter(c=>BYC.has(c)), ng=cs.filter(c=>!BYC.has(c));
+  if(!cs.length){ toast('漢字を入れてください'); return; }
+  ok.forEach(c=>{ if(!S.ex.add.includes(c))S.ex.add.push(c); S.ex.keep=S.ex.keep.filter(x=>x!==c); });
+  $('#exAdd').value=''; exChanged();
+  toast(ok.length?`${ok.join('')} を除外しました`+(ng.length?`（${ng.join('')} はもともと名前に使えません）`:''):`${ng.join('')} はもともと名前に使えない字です`);
+});
+$('#exAdded').addEventListener('click',e=>{ const b=e.target.closest('[data-rm]'); if(!b)return; const c=b.dataset.rm; S.ex.add=S.ex.add.filter(x=>x!==c); exChanged(); toast(`「${c}」を除外から外しました`); });
+$('#exSt').addEventListener('click',e=>{ const b=e.target.closest('[data-exs]'); if(!b)return; const n=+b.dataset.exs; S.ex.strokes=S.ex.strokes.includes(n)?S.ex.strokes.filter(x=>x!==n):[...S.ex.strokes,n].sort((a,b)=>a-b); exChanged(); const nb=$(`#exSt [data-exs="${n}"]`); if(nb)nb.focus(); });
+$('#exStClear').addEventListener('click',()=>{ S.ex.strokes=[]; exChanged(); toast('画数の除外をすべて外しました'); });
+$('#exOne').addEventListener('click',e=>{const b=e.target.closest('[data-open]'); if(b){const l=listOf('x'); openDetail(l,l.indexOf(b.dataset.open));}});
 
 /* ---------- 送る（URLに状態を入れる） ---------- */
 const b64u=u8=>{let s='';u8.forEach(v=>s+=String.fromCharCode(v));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -486,13 +704,16 @@ async function refreshShare(){
   $('#shLen').className=n>2000?'warn':'note';
 }
 const sender=()=>(S.name||(ACC&&ACC.name)||'').slice(0,12);
-$('#bShare').addEventListener('click',async()=>{ $('#shName').value=sender(); $('#shMsg').textContent=''; $('#shNative').hidden=!navigator.share; await refreshShare(); openSheet('#sShare'); });
+$('#bShare').addEventListener('click',async()=>{
+  const c=updateCounts(); if(!(c.k+c.h)){ toast('候補か迷い中の字を入れてから送れます'); return; }
+  $('#shName').value=sender(); $('#shMsg').textContent=''; $('#shNative').hidden=!navigator.share; await refreshShare(); openSheet('#sShare'); });
+$('#bRecv').addEventListener('click',()=>{ $('#oMsg').textContent=''; openSheet('#sOpen'); });
 $('#shName').addEventListener('input',e=>{S.name=e.target.value.trim(); save(); touchName(); refreshShare();});
 async function copyText(t){ try{await navigator.clipboard.writeText(t); return true}catch(e){ return false } }
 $('#shCopy').addEventListener('click',async()=>{ const ok=await copyText(URLNOW); $('#shMsg').textContent=ok?'URLをコピーしました。LINEやメールに貼り付けて送ってください。':'コピーできませんでした。「URLを見る」を開き、欄を長押ししてコピーしてください。'; });
 $('#shCode').addEventListener('click',async()=>{ const ok=await copyText(CODENOW); $('#shMsg').textContent=ok?'共有コードをコピーしました。':'コピーできませんでした。'; });
 $('#shNative').addEventListener('click',async()=>{ try{ await navigator.share({title:'名前の漢字の候補',text:(S.name?S.name+'から':'')+'名前の漢字の候補です',url:URLNOW}); }catch(e){ if(e.name!=='AbortError')$('#shMsg').textContent='送れませんでした。「URLをコピーする」を使ってください。'; } });
-$('#shOpen').addEventListener('click',async()=>{ try{ const o=await decodeState($('#shIn').value); closeTop(); closeTop(); showRecv(o); }catch(e){ $('#shMsg').textContent='開けませんでした: '+e.message; } });
+$('#shOpen').addEventListener('click',async()=>{ const v=$('#shIn').value; if(v.includes('#j=')){ closeTop(); JOIN=codeOf(v); openJoin(); return; } try{ const o=await decodeState(v); closeTop(); showRecv(o); }catch(e){ $('#oMsg').textContent='開けませんでした: '+e.message; } });
 
 /* ---------- 受け取り ---------- */
 function clearHash(){ if(/^#[sj]=/.test(location.hash)) try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){} }
@@ -513,7 +734,7 @@ $('#rMerge').addEventListener('click',()=>{
   o.k.forEach(c=>{ if(S.marks[c]!=='k'){ setMark(c,'k'); nk++; } });
   o.h.forEach(c=>{ if(!S.marks[c]){ setMark(c,'h'); nh++; } });
   Object.entries(o.m).forEach(([c,t])=>{ const mine=S.memo[c]; if(!mine)S.memo[c]=t; else if(!mine.includes(t))S.memo[c]=(mine+' / '+(o.n||'家族')+': '+t).slice(0,160); touch(c); });
-  save(); closeTop(); const y=scrollY; applyFilter(); scrollTo(0,y);
+  save(); closeTop(); refilter();
   toast(nk+nh?`候補に${nk}字${nh?`、迷い中に${nh}字`:''}を追加しました`:'すでに全部、自分の候補に入っていました');
 });
 
@@ -521,14 +742,15 @@ $('#rMerge').addEventListener('click',()=>{
    作りはドット絵バトル（game-mock）とほぼ同じ: 名前で始める・パスキーで続きから・ログアウト。
    違い: 引き継ぎコードの代わりに「家族の合言葉」。合言葉を知っている人は誰でも同じ記録に入り、同じ候補を見て変えられる。
    サーバーは src/index.js。ログインしなくても使える（候補は localStorage の kn2）。ログイン中は候補をサーバーにも置く。
+   記録に置くのは 印・並び・メモ・名前・一括除外（ex）。絞り込みと表示は端末ごと。
    保存の状態は localStorage の kn2sync: acc（どの記録と合わせたか）・base（最後に受け取った updated_at）・
-   dirty（まだ送っていない字と、その変更の番号）・nameDirty。ほかの人が先に書いていたら（409）、サーバーの中身に
-   この端末の未送信の字だけを重ねて送り直す。画面を出している間は POLL_MS ごとにサーバーの中身を受け取る。 */
+   dirty（まだ送っていない字と、その変更の番号）・nameDirty・exDirty。ほかの人が先に書いていたら（409）、サーバーの中身に
+   この端末の未送信の分だけを重ねて送り直す。画面を出している間は POLL_MS ごとにサーバーの中身を受け取る。 */
 const WA=window.SimpleWebAuthnBrowser||{};
 const PK=!!(WA.browserSupportsWebAuthn&&WA.browserSupportsWebAuthn());
 const POLL_MS=10000;
 let ACC=null, API=false, READY=false, JOIN=null;
-let SY={acc:'',on:false,base:0,dirty:{},nameDirty:0,gen:0,at:0};  // on: ログインしていたか
+let SY={acc:'',on:false,base:0,dirty:{},nameDirty:0,exDirty:0,gen:0,at:0};  // on: ログインしていたか
 function saveSync(){ try{localStorage.setItem('kn2sync',JSON.stringify(SY))}catch(e){} }
 try{ const o=JSON.parse(localStorage.getItem('kn2sync')||'null'); if(o)SY=Object.assign(SY,o); }catch(e){}
 async function api(method,path,body,opt={}){
@@ -543,46 +765,52 @@ async function api(method,path,body,opt={}){
 function forget(){ ACC=null; SY.on=false; SY.at=0; saveSync(); }
 function lost(e){  // ログアウトした後など。この端末の候補はそのまま残す
   if(e.status!==401||!ACC)return false;
-  forget(); renderAcctLine(); toast('ログインが切れました'); return true;
+  forget(); renderSync(); if(S.ui.tab==='s')renderAcct(); toast('ログインが切れました'); return true;
 }
-const stateData=()=>({v:1,marks:S.marks,order:S.order,memo:S.memo,name:S.name});
+const stateData=()=>({v:1,marks:S.marks,order:S.order,memo:S.memo,name:S.name,ex:S.ex});
 function adopt(d){
   const ok=c=>BYC.has(c), marks={}, memo={};
   Object.entries(d&&d.marks||{}).forEach(([c,v])=>{ if(ok(c)&&LABEL[v])marks[c]=v; });
   Object.entries(d&&d.memo||{}).forEach(([c,t])=>{ if(ok(c)&&typeof t==='string'&&t)memo[c]=t.slice(0,160); });
   const order=(Array.isArray(d&&d.order)?d.order:[]).filter(c=>marks[c]); Object.keys(marks).forEach(c=>{ if(!order.includes(c))order.push(c); });
   S.marks=marks; S.order=[...new Set(order)]; S.memo=memo; S.name=typeof(d&&d.name)==='string'?d.name.slice(0,12):'';
+  S.ex=normEx(d&&d.ex);
 }
 function putLocal(c,L){  // c の印とメモを L（この端末の中身）に戻す
   S.order=S.order.filter(k=>k!==c); if(L.marks[c]){ S.marks[c]=L.marks[c]; S.order.push(c); } else delete S.marks[c];
   if(L.memo[c])S.memo[c]=L.memo[c]; else delete S.memo[c];
 }
-function redraw(){ save(); updateCounts(); if(stack.some(o=>o.s.id==='sList'))renderList(); if(!stack.length){ const y=scrollY; applyFilter(); scrollTo(0,y); } else dirty=true; }
+const exEmpty=e=>!(e.cats.length||e.add.length||e.keep.length||e.strokes.length);
+const exUnion=(a,b)=>normEx({cats:[...a.cats,...b.cats],add:[...a.add,...b.add],keep:[...a.keep,...b.keep],strokes:[...a.strokes,...b.strokes]});
+function redraw(){ save(); calcEx(); updateCounts(); if(S.ui.tab==='e')renderEx(); refilter(); }
 // ほかの人の変更が届いたとき: 変わった字だけを描き直す（一覧を作り直さないので、見ている場所は動かない）
-const snap=()=>({marks:{...S.marks},memo:{...S.memo}});
+const snap=()=>({marks:{...S.marks},memo:{...S.memo},ex:JSON.stringify(S.ex)});
 function remoteRedraw(b){
   save(); updateCounts();
+  const exCh=b.ex!==JSON.stringify(S.ex); if(exCh)calcEx();
   const ch=[...new Set([...Object.keys(b.marks),...Object.keys(S.marks),...Object.keys(b.memo),...Object.keys(S.memo)])]
     .filter(c=>b.marks[c]!==S.marks[c]||b.memo[c]!==S.memo[c]);
-  if(!ch.length)return;
-  ch.forEach(c=>{ if(b.marks[c]!==S.marks[c])refreshCell(c); });
-  if(stack.some(o=>o.s.id==='sList'))renderList();
+  if(!ch.length&&!exCh)return;
+  ch.forEach(c=>refreshCell(c));
+  if(S.ui.tab==='e')renderEx();
   const top=stack.length&&stack[stack.length-1].s.id;
   if(top==='sDetail'&&ch.includes(NAV[NI])&&document.activeElement!==$('#dMemo'))renderDetail();
   dirty=true;
+  if(S.ui.tab==='c'&&S.ui.seg!=='all'&&!stack.length)refilter();  // 候補・迷い中は短いので並べ直す
 }
 // 記録と合わせている端末（SY.acc）なら、ログインの確認が済む前の変更も覚えておく
 function touch(c){ if(!SY.acc)return; SY.dirty[c]=++SY.gen; saveSync(); if(ACC)schedule(); }
 function touchName(){ if(!SY.acc)return; SY.nameDirty=++SY.gen; saveSync(); if(ACC)schedule(); }
-const pending=()=>Object.keys(SY.dirty).length>0||SY.nameDirty>0;
+function touchEx(){ if(!SY.acc)return; SY.exDirty=++SY.gen; saveSync(); if(ACC)schedule(); }
+const pending=()=>Object.keys(SY.dirty).length>0||SY.nameDirty>0||SY.exDirty>0;
 let pushT=0, busy=false, pulling=false;
-function schedule(ms=1200){ clearTimeout(pushT); pushT=setTimeout(push,ms); }
-// サーバーの中身 R を受け取り、この端末で送っていない字だけを重ねる
+function schedule(ms=1200){ clearTimeout(pushT); pushT=setTimeout(push,ms); renderSync(); }
+// サーバーの中身 R を受け取り、この端末で送っていない分だけを重ねる
 function rebase(R){
   if(!R||!R.data){ SY.base=0; return; }
-  const L={marks:{...S.marks},memo:{...S.memo},name:S.name};
+  const L={marks:{...S.marks},memo:{...S.memo},name:S.name,ex:S.ex};
   adopt(R.data); SY.base=R.updated_at;
-  Object.keys(SY.dirty).forEach(c=>putLocal(c,L)); if(SY.nameDirty)S.name=L.name;
+  Object.keys(SY.dirty).forEach(c=>putLocal(c,L)); if(SY.nameDirty)S.name=L.name; if(SY.exDirty)S.ex=L.ex;
 }
 async function push(){
   pushT=0;
@@ -596,7 +824,7 @@ async function push(){
         const r=await api('PUT','/save',{data:stateData(),base:SY.base});
         SY.base=r.updated_at; SY.at=Date.now();
         for(const c in SY.dirty) if(SY.dirty[c]<=g)delete SY.dirty[c];
-        if(SY.nameDirty<=g)SY.nameDirty=0;
+        if(SY.nameDirty<=g)SY.nameDirty=0; if(SY.exDirty<=g)SY.exDirty=0;
         break;
       }catch(e){
         if(e.status===409&&e.data){ const b=snap(); rebase(e.data); remoteRedraw(b); continue; }
@@ -604,7 +832,7 @@ async function push(){
         break;
       }
     }
-  } finally { busy=false; saveSync(); renderAcctLine(); }
+  } finally { busy=false; saveSync(); renderSync(); }
   if(ACC&&pending()&&!pushT) schedule();
 }
 // サーバーの候補を受け取る。この端末で初めてこの記録に入ったときは、端末の候補を記録に足す（上書きしない）
@@ -616,49 +844,49 @@ async function pull(){
     if(!ACC)return;
     SY.on=true;
     if(SY.acc!==ACC.id){
-      const L={marks:{...S.marks},order:[...S.order],memo:{...S.memo},name:S.name};
-      SY.acc=ACC.id; SY.dirty={}; SY.nameDirty=0; SY.base=R.updated_at||0;
+      const L={marks:{...S.marks},order:[...S.order],memo:{...S.memo},name:S.name,ex:S.ex};
+      SY.acc=ACC.id; SY.dirty={}; SY.nameDirty=0; SY.exDirty=0; SY.base=R.updated_at||0;
       if(R.data){
         adopt(R.data);
         let n=0;
         L.order.forEach(c=>{ if(!L.marks[c]||S.marks[c])return; S.marks[c]=L.marks[c]; S.order.push(c); SY.dirty[c]=++SY.gen; n++; });
         Object.entries(L.memo).forEach(([c,t])=>{ if(!S.memo[c]){ S.memo[c]=t; SY.dirty[c]=++SY.gen; } });
         if(!S.name&&L.name){ S.name=L.name; SY.nameDirty=++SY.gen; }
+        if(!exEmpty(L.ex)){ const u=exUnion(S.ex,L.ex); if(JSON.stringify(u)!==JSON.stringify(S.ex)){ S.ex=u; SY.exDirty=++SY.gen; } }
         if(n) toast(`この端末の候補 ${n} 字を、記録に足しました`);
       } else {  // 記録はまだ空: この端末の候補をそのまま送る
         [...S.order,...Object.keys(S.memo)].forEach(c=>{ SY.dirty[c]=++SY.gen; });
         if(S.name)SY.nameDirty=++SY.gen;
+        if(!exEmpty(S.ex))SY.exDirty=++SY.gen;
       }
       saveSync(); redraw();
     } else if((R.updated_at||0)!==SY.base){ const b=snap(); rebase(R); saveSync(); remoteRedraw(b); }
-    renderAcctLine();
+    renderSync();
     if(pending()) push();
   } finally { pulling=false; }
 }
 async function initAccount(){
   try{ ACC=await api('GET','/me'); API=true; }
   catch(e){ ACC=null; API=e.status===401; if(API&&SY.on){ forget(); toast('ログインが切れました'); } }
-  READY=true; renderAcctLine(); if(ACC) await pull();
+  READY=true; renderSync(); if(S.ui.tab==='s')renderAcct(); if(ACC) await pull();
   if(JOIN&&API) openJoin();
 }
 document.addEventListener('visibilitychange',()=>{
   if(!ACC)return;
-  if(document.visibilityState==='hidden'){ if(pending()){ clearTimeout(pushT); pushT=0; api('PUT','/save',{data:stateData(),base:SY.base},{keepalive:true}).then(r=>{ SY.base=r.updated_at; SY.dirty={}; SY.nameDirty=0; saveSync(); }).catch(()=>{}); } }
+  if(document.visibilityState==='hidden'){ if(pending()){ clearTimeout(pushT); pushT=0; api('PUT','/save',{data:stateData(),base:SY.base},{keepalive:true}).then(r=>{ SY.base=r.updated_at; SY.dirty={}; SY.nameDirty=0; SY.exDirty=0; saveSync(); }).catch(()=>{}); } }
   else pull();
 });
 // 画面を出している間は、ほかの人の変更をときどき受け取る（送る途中・送る予定がある間は待つ）
 setInterval(()=>{ if(ACC&&document.visibilityState==='visible'&&!busy&&!pushT)pull(); },POLL_MS);
 const fmtDay=t=>new Date(t).toLocaleDateString('ja-JP'), fmtTime=t=>new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-function renderAcctLine(){
-  const f=$('#bFam'); f.hidden=!API; f.textContent=ACC?ACC.name:'家族で使う'; f.setAttribute('aria-label',ACC?`${ACC.name} の記録（合言葉・家族を招く）`:'家族で使う（ログイン）');
-  const el=$('#lAcct'); el.hidden=!API; if(!API)return;
-  el.innerHTML=ACC?`<span>${esc(ACC.name)} の記録に保存${pending()?'しています…':'しました'}</span><button class="link" id="lAcctB">家族を招く</button>`
-    :`<span>この端末だけに保存中</span><button class="link" id="lAcctB">ログイン・家族で使う</button>`;
-  $('#lAcctB').onclick=()=>{ renderAcct(); openSheet('#sAcct'); };
+// 上の小さな表示（どこに保存しているか）。押すと設定へ
+function renderSync(){
+  const el=$('#sync'); el.hidden=!API; $('#acct').hidden=!API; if(!API)return;
+  el.textContent=ACC?`${ACC.name} の記録${pending()?'に保存中…':''}`:'この端末だけに保存中・家族で使う';
 }
 const cancelled=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError');
 async function run(btn,fn){ if(btn.disabled)return; btn.disabled=true; try{ await fn(); }catch(e){ if(!lost(e)) toast(e.message||'うまくいきませんでした'); } finally{ btn.disabled=false; } }
-async function entered(msg){ ACC=await api('GET','/me'); API=true; await pull(); renderAcct(); renderAcctLine(); toast(msg); }
+async function entered(msg){ ACC=await api('GET','/me'); API=true; await pull(); renderAcct(); renderSync(); toast(msg); }
 const joinUrl=code=>location.href.split('#')[0]+'#j='+code;
 const codeOf=v=>{ v=String(v||''); const i=v.indexOf('#j='); return (i>=0?decodeURIComponent(v.slice(i+3)):v).trim(); };
 // 合言葉で入る。今ほかの記録に入っていたら、まだ送っていない変更を送ってから移る
@@ -669,15 +897,17 @@ async function join(code){
   if(r.already){ renderAcct(); toast('もうこの記録に入っています'); return; }
   await entered(`${r.name} の記録に入りました`);
 }
-// 合言葉の URL（#j=）から来たとき
+// 合言葉の URL（#j=）から来たとき: 設定のタブで「家族の記録に入る」を出す
 const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function openJoin(){
   if(!JOIN)return;
   if(ACC&&ACC.code&&normCode(ACC.code)===normCode(JOIN)){ JOIN=null; toast(`もう ${ACC.name} の記録に入っています`); return; }  // 送った人が自分で開いた
-  renderAcct(); if(!stack.some(o=>o.s.id==='sAcct'))openSheet('#sAcct');
+  while(stack.length)closeTop();
+  showTab('s'); scrollTo(0,0);
 }
 function renderAcct(){
   const b=$('#acBody');
+  if(!API)return;
   if(JOIN){
     $('#acTitle').textContent='家族の記録に入る';
     const n=Object.keys(S.marks).length;
@@ -686,16 +916,16 @@ function renderAcct(){
       ${n?`<p class="note" style="margin:0 0 6px">この端末の候補 ${n} 字は、入る記録に足されます。</p>`:''}
       <div class="stack"><button id="acJoinGo" class="btn primary">入る</button><button id="acJoinNo" class="btn">やめる</button></div>`;
     $('#acJoinGo').onclick=e=>run(e.currentTarget,()=>join(JOIN));
-    $('#acJoinNo').onclick=()=>{ JOIN=null; closeTop(); };
+    $('#acJoinNo').onclick=()=>{ JOIN=null; renderAcct(); };
     return;
   }
   if(!ACC){
-    $('#acTitle').textContent='ログイン';
+    $('#acTitle').textContent='家族で使う';
     b.innerHTML=`<p style="margin:0 0 8px">名前を付けて始めると、候補をサーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。</p>
       <form id="acStart" class="stack"><label for="acName" class="vh">記録の名前</label><input id="acName" class="field" maxlength="20" placeholder="記録の名前（例: 山田家）" autocomplete="off" required><button class="btn primary">始める</button></form>
       <h3>合言葉をもらった人</h3>
       <form id="acJoin" class="stack"><label for="acCode" class="vh">合言葉</label><input id="acCode" class="field" placeholder="合言葉（12 文字）" autocomplete="off" autocapitalize="characters" required><button class="btn">入る</button></form>
-      ${PK?'<h3>前に始めた人</h3><button id="acPk" class="btn" type="button" style="width:100%">パスキーで続きから</button>':''}`;
+      ${PK?'<h3>前に始めた人</h3><button id="acPk" class="btn wide" type="button">パスキーで続きから</button>':''}`;
     $('#acStart').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acStart button'),async()=>{ await api('POST','/players',{name:$('#acName').value}); await entered('始めました。合言葉を家族に渡すと、同じ候補を見られます'); }); };
     $('#acJoin').onsubmit=e=>{ e.preventDefault(); run(e.submitter||$('#acJoin button'),()=>join($('#acCode').value)); };
     if(PK) $('#acPk').onclick=e=>run(e.currentTarget,async()=>{ try{
@@ -712,10 +942,10 @@ function renderAcct(){
     ${code?`<p class="note" style="margin:0">この合言葉を知っている人は、誰でもこの記録を見て、字を選べます。</p><p class="code" id="acOut">${esc(code)}</p>
       <div class="stack">${navigator.share?'<button id="acSend" class="btn primary">LINEなどで送る</button>':''}<button id="acCopy" class="btn${navigator.share?'':' primary'}">URLをコピーする</button></div>
       <p id="acMsg" class="note" aria-live="polite" style="min-height:1.6em;margin:6px 0 0"></p>
-      <details class="more"><summary>合言葉を作り直す</summary><p class="note" style="margin:0 0 6px">今の合言葉と URL は使えなくなります。もう入っている端末は、そのまま使えます。</p><button id="acRenew" class="btn" style="width:100%">作り直す</button></details>`
-      :'<button id="acRenew" class="btn primary" style="width:100%">合言葉を作る</button>'}
-    ${PK?`<h3>パスキー（${pk} 個）</h3><p class="note" style="margin:0 0 6px">指紋・顔認証で、合言葉なしでこの記録に戻れる</p><button id="acPkNew" class="btn" style="width:100%">この端末にパスキーを作る</button>`:''}
-    <h3>ログアウト</h3><p class="note" style="margin:0 0 6px">${pk?'合言葉かパスキーで、また入れます':'合言葉を控えておけば、また入れます'}。この端末の候補は残ります</p><button id="acOutB" class="btn" style="width:100%">ログアウト</button>`;
+      <details class="kd"><summary>合言葉を作り直す</summary><p class="note" style="margin:0 0 6px">今の合言葉と URL は使えなくなります。もう入っている端末は、そのまま使えます。</p><button id="acRenew" class="btn wide">作り直す</button></details>`
+      :'<button id="acRenew" class="btn primary wide">合言葉を作る</button>'}
+    ${PK?`<h3>パスキー（${pk} 個）</h3><p class="note" style="margin:0 0 6px">指紋・顔認証で、合言葉なしでこの記録に戻れる</p><button id="acPkNew" class="btn wide">この端末にパスキーを作る</button>`:''}
+    <h3>ログアウト</h3><p class="note" style="margin:0 0 6px">${pk?'合言葉かパスキーで、また入れます':'合言葉を控えておけば、また入れます'}。この端末の候補は残ります</p><button id="acOutB" class="btn wide">ログアウト</button>`;
   if(code){
     const url=joinUrl(code);
     if(navigator.share) $('#acSend').onclick=async()=>{ try{ await navigator.share({title:'名前の漢字の候補',text:`${ACC.name} の記録に入って、一緒に名前の漢字を選んでください。合言葉: ${code}`,url}); }catch(e){ if(e.name!=='AbortError')$('#acMsg').textContent='送れませんでした。「URLをコピーする」を使ってください。'; } };
@@ -731,12 +961,10 @@ function renderAcct(){
   $('#acOutB').onclick=e=>{
     if(!pk&&!confirm(`合言葉（${code||'なし'}）を控えていないと、この記録には戻れません。ログアウトしますか？`))return;
     run(e.currentTarget,async()=>{ if(pending()){ clearTimeout(pushT); pushT=0; await push(); }
-      await api('POST','/logout',{}); forget(); renderAcct(); renderAcctLine(); toast('ログアウトしました。この端末の候補は残っています'); });
+      await api('POST','/logout',{}); forget(); renderAcct(); renderSync(); toast('ログアウトしました。この端末の候補は残っています'); });
   };
 }
 
-$('#bAbout').addEventListener('click',()=>openSheet('#sAbout'));
-$('#bFam').addEventListener('click',()=>{ renderAcct(); openSheet('#sAcct'); });
 init().catch(e=>{ $('#cnt').textContent='データを読み込めませんでした: '+e.message; });
 </script>
 </body>

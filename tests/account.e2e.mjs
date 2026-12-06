@@ -41,8 +41,7 @@ async function openWith(page, marks, hash = '') {
   await page.waitForFunction(() => /字/.test(document.querySelector('#cnt').textContent));
 }
 const closeAll = page => page.evaluate(() => { while (stack.length) closeTop(); });
-const openList = async page => { await closeAll(page); await page.click('#bList'); await page.waitForSelector('#sList.open'); };
-const openAcct = async page => { await openList(page); await page.waitForSelector('#lAcct:not([hidden])'); await page.click('#lAcctB'); await page.waitForSelector('#sAcct.open'); };
+const openAcct = async page => { await closeAll(page); await page.click('#tabS'); await page.waitForSelector('#pS:not([hidden]) #acct:not([hidden])'); };
 const titled = (page, t) => page.waitForFunction(t => document.querySelector('#acTitle').textContent === t, t);
 const synced = page => page.waitForFunction(() => ACC && !pending(), null, { timeout: 15000 });
 const local = page => page.evaluate(() => Object.entries(S.marks).map(([c, v]) => c + v).sort().join(' '));
@@ -57,9 +56,8 @@ try {
   // ---- 端末 A: 始める ----
   const A = await device(browser);
   await openWith(A.page, { '陽': 'k' });
-  await openList(A.page);
-  await A.page.waitForSelector('#lAcct:not([hidden])');
-  ok('A: ログイン前は「この端末だけ」', (await A.page.textContent('#lAcct')).includes('この端末だけ'));
+  await A.page.waitForSelector('#sync:not([hidden])');
+  ok('A: ログイン前は上に「この端末だけ」', (await A.page.textContent('#sync')).includes('この端末だけ'));
   await openAcct(A.page);
   await A.page.fill('#acName', '試験家');
   await A.page.click('#acStart button');
@@ -67,7 +65,7 @@ try {
   await synced(A.page);
   ok('A: 始めると端末の候補が記録に入る', (await server(A.page)) === '陽k', await server(A.page));
   const code = await A.page.textContent('#acOut');
-  ok('A: 下のボタンが記録の名前になる', (await A.page.textContent('#bFam')) === '試験家', await A.page.textContent('#bFam'));
+  ok('A: 上の表示が記録の名前になる', (await A.page.textContent('#sync')).startsWith('試験家 の記録'), await A.page.textContent('#sync'));
   ok('A: 始めた時から合言葉がある', /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), code);
 
   await A.page.click('#acPkNew');
@@ -77,7 +75,7 @@ try {
   // ---- 端末 B: 合言葉の URL から入る（自分の候補あり）----
   const B = await device(browser);
   await openWith(B.page, { '海': 'k', '陽': 'h' }, '#j=' + code);
-  await B.page.waitForSelector('#sAcct.open');
+  await B.page.waitForSelector('#pS:not([hidden])');
   await titled(B.page, '家族の記録に入る');
   ok('B: URL を開くと「家族の記録に入る」が出る', (await B.page.textContent('#acBody')).includes('2 字は、入る記録に足されます'));
   await B.page.click('#acJoinGo');
@@ -112,13 +110,25 @@ try {
   const memo = await B.page.evaluate(async () => (await (await fetch('/api/save')).json()).data.memo['陽']);
   ok('B: 外した字とメモも送られる', (await server(B.page)) === '星h 空k 陽k' && memo === '祖父の字', `${await server(B.page)} / ${memo}`);
 
+  // 一括除外も家族で共有する
+  await closeAll(A.page);
+  await A.page.click('#tabE');
+  await A.page.click('[data-cat="d"]');
+  await synced(A.page);
+  await B.page.evaluate(() => { showTab('c'); document.dispatchEvent(new Event('visibilitychange')); });
+  await B.page.waitForFunction(() => S.ex.cats.includes('d'), null, { timeout: 15000 }).catch(() => {});
+  await B.page.evaluate(() => { while (stack.length) closeTop(); S.ui.seg = 'all'; S.f.kw = ''; applyFilter(); });
+  ok('B: A が決めた一括除外が届き、その字は出ない', await B.page.evaluate(() => S.ex.cats.includes('d') && !VIEW.some(x => x.c === '死') && VIEW.length > 0));
+  await A.page.click('[data-cat="d"]');
+  await synced(A.page);
+
   // ---- 端末 C: 合言葉を打って入る → 作り直す ----
   const C = await device(browser);
   await openWith(C.page, {});
-  await C.page.waitForSelector('#bFam:not([hidden])', { timeout: 5000 }).catch(() => {});
-  ok('C: 下に「家族で使う」がある', (await C.page.textContent('#bFam')) === '家族で使う' && await C.page.isVisible('#bFam'));
-  await C.page.click('#bFam');
-  await C.page.waitForSelector('#sAcct.open');
+  await C.page.waitForSelector('#sync:not([hidden])', { timeout: 5000 }).catch(() => {});
+  ok('C: 上に「家族で使う」がある', (await C.page.textContent('#sync')).includes('家族で使う'));
+  await C.page.click('#sync');
+  await C.page.waitForSelector('#pS:not([hidden]) #acct:not([hidden])');
   await C.page.fill('#acCode', code.toLowerCase().replace(/-/g, ' '));
   await C.page.click('#acJoin button');
   await titled(C.page, '試験家 の記録');
@@ -143,17 +153,22 @@ try {
   // ---- ログアウト → パスキーで戻る ----
   await openAcct(B.page);
   await B.page.click('#acOutB');
-  await titled(B.page, 'ログイン');
+  await titled(B.page, '家族で使う');
   ok('B: ログアウトしても端末の候補は残る', (await local(B.page)) === '星h 空k 陽k', await local(B.page));
   ok('B: ログアウト後は /api/me が 401', !(await loggedIn(B.page)));
   // パスキーは A の端末で作ったので、A でログアウト → パスキーで戻る
   await openAcct(A.page);
   await A.page.click('#acOutB');
-  await titled(A.page, 'ログイン');
+  await titled(A.page, '家族で使う');
   await A.page.click('#acPk');
   await titled(A.page, '試験家 の記録');
   await synced(A.page);
   ok('A: パスキーで戻る', (await local(A.page)) === '星h 空k 陽k', await local(A.page));
+
+  // カードの「候補」を押す
+  await A.page.evaluate(() => { while (stack.length) closeTop(); S.ui.seg = 'all'; S.ui.view = 'card'; S.f.kw = ''; showTab('c'); applyFilter(); });
+  await A.page.click('#grid [data-c="一"] .mk [data-v="k"]');
+  ok('A: カードの「候補」で候補に入る', await A.page.evaluate(() => S.marks['一'] === 'k' && document.querySelector('#grid [data-c="一"]').dataset.m === 'k'));
 
   // ---- 直接 API ----
   const api = await C.page.evaluate(async () => {
