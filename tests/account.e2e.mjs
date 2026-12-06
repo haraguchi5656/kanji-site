@@ -214,6 +214,17 @@ try {
   await A.page.click('#grid [data-c="一"] .mk [data-v="k"]');
   ok('A: カードの「候補」で候補に入る', await A.page.evaluate(() => S.marks['一'] === 'k' && document.querySelector('#grid [data-c="一"]').dataset.m === 'k'));
 
+  // 4 列：除外で表から消え、元に戻すで戻る。字を押すと詳細
+  await A.page.evaluate(() => { S.ui.view = 'grid'; applyFilter(); });
+  const g0 = await A.page.evaluate(() => VIEW.length);
+  await A.page.click('#grid [data-c="九"] .xb');
+  ok('A: 4 列の「除外」で表から消える', await A.page.evaluate((n) => S.marks['九'] === 'x' && !document.querySelector('#grid [data-c="九"]') && VIEW.length === n - 1, g0));
+  await A.page.click('#toast .tu');
+  ok('A: 元に戻すで表に戻る', await A.page.evaluate((n) => !S.marks['九'] && !!document.querySelector('#grid [data-c="九"]') && VIEW.length === n, g0));
+  await A.page.click('#grid [data-c="九"] .o');
+  ok('A: 4 列の字を押すと詳細', await A.page.evaluate(() => document.querySelector('#sDetail').classList.contains('open') && NAV[NI] === '九'));
+  await A.page.evaluate(() => { while (stack.length) closeTop(); S.ui.view = 'card'; save(); });
+
   // ---- 直接 API ----
   const api = await C.page.evaluate(async () => {
     const post = (p, b) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.status);

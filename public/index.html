@@ -76,15 +76,14 @@ main{padding:10px 14px}
 
 /* 一覧（4 列） */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cell{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px 6px;min-height:112px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
-.cell .c{font-size:42px;line-height:1.15}
-.cell .s{font-size:14px;color:var(--sub);line-height:1.3}
-.cell .r{font-size:15px;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-.cell .m{position:absolute;top:0;left:0;right:0;font-size:12px;font-weight:700;line-height:1.5;color:var(--accent-fg)}
-.cell[data-m=k]{border:2px solid var(--k)}.cell[data-m=k] .m{background:var(--k)}
-.cell[data-m=h]{border:2px solid var(--h)}.cell[data-m=h] .m{background:var(--h)}
-.cell[data-m=x]{opacity:.5}.cell[data-m=x] .m{background:var(--x)}
-.cell[data-m] .c{margin-top:8px}
+.cell{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.cell .o{flex:1;display:grid;place-items:center;min-height:72px;padding:6px 2px;border:0;background:none}
+.cell .c{font-size:44px;line-height:1.1}
+.cell .xb{min-height:36px;border:0;border-top:1px solid var(--line);background:none;color:var(--sub);font-size:14px}
+.cell .xb[aria-pressed=true]{background:var(--x);color:var(--bg);font-weight:700}
+.cell[data-m=k]{border:2px solid var(--k)}
+.cell[data-m=h]{border:2px solid var(--h)}
+.cell[data-m=x] .o{opacity:.5}
 
 /* カード（1 行 1 字） */
 .cards{display:grid;gap:8px}
@@ -162,7 +161,8 @@ textarea.field{min-height:88px}
 .fgo{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;margin-top:8px;display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line)}
 .code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
 #toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
-#toast.on{display:block}
+#toast.on{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#toast .tu{flex:none;min-height:36px;padding:4px 12px;border:1px solid var(--bg);border-radius:8px;background:none;color:var(--bg);font-weight:700}
 </style>
 </head>
 <body>
@@ -514,8 +514,8 @@ const kindOf=x=>x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字'
 const kindShort=x=>x.cat==='joyo'?'常用':x.cat==='jinmei'?'人名用':'旧字体など';
 const gradeOf=x=>x.grade&&x.grade<=6?'小'+x.grade:x.grade===8?'中学以上':'';
 function cellHTML(x){
-  const m=S.marks[x.c]; const r=readingOf(x,Y);
-  return `<button class="cell" data-c="${esc(x.c)}" ${m?`data-m="${m}"`:''} aria-label="${esc(x.c)}、${x.strokes}画、${esc(r)}${m?'、'+LABEL[m]:''}">${m?`<span class="m" aria-hidden="true">${LABEL[m]}</span>`:''}<span class="c kj" aria-hidden="true">${esc(x.c)}</span><span class="s" aria-hidden="true">${x.strokes}画</span><span class="r" aria-hidden="true">${esc(r)}</span></button>`;
+  const m=S.marks[x.c], c=esc(x.c);
+  return `<div class="cell" data-c="${c}" ${m?`data-m="${m}"`:''}><button class="o" data-open aria-label="${c}、${x.strokes}画、${esc(readingOf(x,Y))}${m?'、'+LABEL[m]:''}。詳細を開く"><span class="c kj" aria-hidden="true">${c}</span></button><button class="xb" aria-pressed="${m==='x'}" aria-label="${c}を除外">除外</button></div>`;
 }
 function cardHTML(x){
   const m=S.marks[x.c], c=esc(x.c);
@@ -624,7 +624,11 @@ function onClose(id){
   if(id==='sRecv'){ RECV=null; clearHash(); }
   if(dirty&&!stack.length&&S.ui.tab==='c')refilter();
 }
-function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3200); }
+function toast(t,undo){
+  const el=$('#toast'); el.textContent=t;
+  if(undo){ const b=document.createElement('button'); b.className='tu'; b.textContent='元に戻す'; b.onclick=()=>{ el.classList.remove('on'); undo(); }; el.append(b); }
+  el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),undo?6000:3200);
+}
 
 /* ---------- 判定 ---------- */
 function setMark(c,v){
@@ -637,6 +641,12 @@ $('#grid').addEventListener('click',e=>{
   const mk=e.target.closest('.mk button');
   if(mk){ const c=mk.closest('[data-c]').dataset.c, v=mk.dataset.v; setMark(c,S.marks[c]===v?undefined:v);
     const nb=$(`#grid [data-c="${CSS.escape(c)}"] .mk [data-v="${v}"]`); if(nb)nb.focus({preventScroll:true}); toast(markToast(c,v)); return; }
+  const xb=e.target.closest('.cell .xb');
+  if(xb){ const c=xb.closest('[data-c]').dataset.c, prev=S.marks[c];
+    if(prev==='x'){ setMark(c); toast(`「${c}」の除外を外しました`); return; }  // 漢字で調べている時だけ、除外した字も並ぶ
+    setMark(c,'x');
+    if(!LOOK){ const el=$(`#grid [data-c="${CSS.escape(c)}"]`); if(el){ el.remove(); shown--; } VIEW=VIEW.filter(x=>x.c!==c); dirty=false; renderActive(); }
+    toast(`「${c}」を除外しました`,()=>{ setMark(c,prev); refilter(); }); return; }
   const b=e.target.closest('[data-c]'); if(!b)return;
   const list=VIEW.map(x=>x.c); openDetail(list,list.indexOf(b.dataset.c));
 });
