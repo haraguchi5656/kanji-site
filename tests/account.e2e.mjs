@@ -125,6 +125,15 @@ try {
   // ---- 端末 C: 合言葉を打って入る → 作り直す ----
   const C = await device(browser);
   await openWith(C.page, {});
+  const n0 = await C.page.evaluate(() => { S.ui.seg = 'all'; applyFilter(); return [VIEW.length, VIEW.some(x => x.cat === 'jinmei_variant')]; });
+  ok('C: 旧字体などは最初から除外（2,788 字）', n0[0] === 2788 && !n0[1], String(n0));
+  await C.page.click('#tabE');
+  await C.page.click('#exVar');
+  const n1 = await C.page.evaluate(() => { showTab('c'); applyFilter(); return VIEW.length; });
+  ok('C: 一括除外で旧字体を切ると 3,000 字', n1 === 3000, String(n1));
+  await C.page.click('#tabE');
+  await C.page.click('#exVar');
+  await C.page.click('#tabC');
   await C.page.waitForSelector('#sync:not([hidden])', { timeout: 5000 }).catch(() => {});
   ok('C: 上に「家族で使う」がある', (await C.page.textContent('#sync')).includes('家族で使う'));
   await C.page.click('#sync');

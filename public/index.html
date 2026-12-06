@@ -204,6 +204,10 @@ textarea.field{min-height:88px}
     <h1>一括除外</h1>
     <p class="note" style="margin:0">ここで決めた字は「漢字を選ぶ」に出ません。候補・迷い中に入れた字は出ます。</p>
     <div class="sec total"><span>除外している字</span><b id="exTotal">0字</b></div>
+    <section class="sec" aria-labelledby="exKindH">
+      <h2 id="exKindH">字の種類</h2>
+      <div id="exKind"></div>
+    </section>
     <section class="sec" aria-labelledby="exBadH">
       <h2 id="exBadH">縁起の悪い言葉</h2>
       <div id="exBad"></div>
@@ -270,7 +274,8 @@ textarea.field{min-height:88px}
   <div class="strokes" id="stp" role="group" aria-labelledby="h1c"></div>
   <div class="range"><input id="smin" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の下限"><span>画 〜</span><input id="smax" class="field" type="number" inputmode="numeric" min="1" max="40" aria-label="画数の上限"><span>画</span></div>
   <h3>漢字の種類</h3>
-  <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label><label class="check"><input type="checkbox" id="cVar">旧字体など</label></div>
+  <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label></div>
+  <p class="note" style="margin:0">旧字体などは「一括除外」で出す・出さないを決めます。</p>
   <h3><label for="ys">読みの種類（読みを入れたとき）</label></h3>
   <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">名前での読み（名のり）だけ</option></select>
   <h3><label for="mean">意味のことば</label></h3>
@@ -361,10 +366,11 @@ const BAD=[
  ['w','争い・罪','争戦闘殺斬刑罰罪犯賊盗獄囚奴隷敵乱暴襲撃戰爭鬪'],
  ['b','悪い・不吉','悪凶邪魔鬼妖怪呪怨恨憎嫌妬嫉毒災禍厄崩壊破裂腐汚醜卑劣愚狂偽虚闇損失敗負逃捨惡壞'],
 ].map(([id,label,cs])=>({id,label,cs:[...new Set(cs)]}));
+const VAREX='櫻・惠・龍';  // 旧字体などの例（二の表の字）
 const STP=[['','すべて'],['a','1〜5',1,5],['b','6〜10',6,10],['c','11〜15',11,15],['d','16〜',16,99]];
-const DEF_F=()=>({kw:'',img:'',stp:'',smin:'',smax:'',joyo:true,jin:true,vari:false,ys:'all',mean:'',grades:[],undec:false,sort:'st'});
+const DEF_F=()=>({kw:'',img:'',stp:'',smin:'',smax:'',joyo:true,jin:true,ys:'all',mean:'',grades:[],undec:false,sort:'st'});
 const DEF_UI=()=>({tab:'c',seg:'all',view:'card'});
-const DEF_EX=()=>({cats:[],add:[],keep:[],strokes:[]});
+const DEF_EX=()=>({cats:[],add:[],keep:[],strokes:[],variant:true});  // variant: 旧字体など（人名用漢字の二の表）を除外する
 let ALL=[],BYC=new Map(),ORD={},VIEW=[],shown=0,LOOK=null,EXS=new Set(),STC={};
 let S={marks:{},order:[],memo:{},name:'',f:DEF_F(),ui:DEF_UI(),ex:DEF_EX()};
 let RECV=null;
@@ -372,11 +378,12 @@ let RECV=null;
 /* ---------- 保存 ---------- */
 function save(){ try{localStorage.setItem('kn2',JSON.stringify(S))}catch(e){} }
 const strs=v=>Array.isArray(v)?v.filter(s=>typeof s==='string'&&s.length<=4):[];
-function normEx(e){ e=e||{}; return {cats:strs(e.cats).filter(id=>BAD.some(b=>b.id===id)),add:[...new Set(strs(e.add))].slice(0,300),keep:[...new Set(strs(e.keep))].slice(0,300),strokes:Array.isArray(e.strokes)?[...new Set(e.strokes.filter(n=>Number.isInteger(n)&&n>0&&n<60))]:[]}; }
+function normEx(e){ e=e||{}; return {cats:strs(e.cats).filter(id=>BAD.some(b=>b.id===id)),add:[...new Set(strs(e.add))].slice(0,300),keep:[...new Set(strs(e.keep))].slice(0,300),strokes:Array.isArray(e.strokes)?[...new Set(e.strokes.filter(n=>Number.isInteger(n)&&n>0&&n<60))]:[],variant:e.variant!==false}; }
 function load(){ try{
   let t=localStorage.getItem('kn2'), o=t?JSON.parse(t):null;
   if(!o){ const t1=localStorage.getItem('kn1'); if(t1){const p=JSON.parse(t1); o={marks:p.marks,memo:p.memo}} }
   if(o) S={marks:o.marks||{},order:o.order||Object.keys(o.marks||{}),memo:o.memo||{},name:o.name||'',f:Object.assign(DEF_F(),o.f||{}),ui:Object.assign(DEF_UI(),o.ui||{}),ex:normEx(o.ex)};
+  if(o&&!o.ex&&o.f&&o.f.vari)S.ex.variant=false;  // 前の版で「旧字体など」を絞り込みで出していた人
 }catch(e){} }
 
 /* ---------- データ ---------- */
@@ -406,9 +413,10 @@ function calcEx(){
   e.keep.forEach(c=>s.delete(c));
   EXS=s;
 }
-const isEx=x=>EXS.has(x.c)||S.ex.strokes.includes(x.strokes);
+const isEx=x=>EXS.has(x.c)||S.ex.strokes.includes(x.strokes)||(S.ex.variant&&x.cat==='jinmei_variant');
 function exReason(x){
   const r=[], e=S.ex;
+  if(e.variant&&x.cat==='jinmei_variant') r.push('旧字体など');
   if(!e.keep.includes(x.c)) BAD.forEach(b=>{ if(e.cats.includes(b.id)&&b.set.has(x.c)) r.push(b.label); });
   if(e.add.includes(x.c)) r.push('足した字');
   if(e.strokes.includes(x.strokes)) r.push(x.strokes+'画');
@@ -418,7 +426,7 @@ const exCount=()=>ALL.filter(isEx).length;
 
 /* ---------- 条件 ---------- */
 function otherCount(){const f=S.f,d=DEF_F();let n=0;
-  if(f.smin||f.smax)n++; if(f.joyo!==d.joyo||f.jin!==d.jin||f.vari!==d.vari)n++; if(f.ys!=='all')n++; if(f.mean.trim())n++; if(f.grades.length)n++; if(f.undec)n++; return n}
+  if(f.smin||f.smax)n++; if(f.joyo!==d.joyo||f.jin!==d.jin)n++; if(f.ys!=='all')n++; if(f.mean.trim())n++; if(f.grades.length)n++; if(f.undec)n++; return n}
 function filterCount(){ const f=S.f; return (f.img?1:0)+(f.stp?1:0)+otherCount(); }
 function readingOf(x,y){
   if(y){ const groups=S.f.ys==='on'?[[x.on,x.onH]]:S.f.ys==='kun'?[[x.kun,x.kunH]]:S.f.ys==='nan'?[[x.nanori,x.nanH]]:[[x.kun,x.kunH],[x.nanori,x.nanH],[x.on,x.onH]];
@@ -448,7 +456,7 @@ function applyFilter(){
       const st=S.marks[x.c]; if(st==='x')return false; if(f.undec&&st)return false;
       if(!st&&isEx(x))return false;  // 候補・迷い中に入れた字は、一括除外に当たっても出す
       if(img){ if(!img.has(x.c))return false; }
-      else { if(x.cat==='joyo'&&!f.joyo)return false; if(x.cat==='jinmei'&&!f.jin)return false; if(x.cat==='jinmei_variant'&&!f.vari)return false; }
+      else { if(x.cat==='joyo'&&!f.joyo)return false; if(x.cat==='jinmei'&&!f.jin)return false; }
       if(x.strokes<lo||x.strokes>hi)return false;
       if(y){const a=f.ys==='on'?x.onH:f.ys==='kun'?x.kunH:f.ys==='nan'?x.nanH:[...x.onH,...x.kunH,...x.nanH]; if(!a.some(v=>v.includes(y)))return false}
       if(m&&!x.ja.includes(m))return false;
@@ -532,7 +540,7 @@ function syncForm(){ const f=S.f;
   $('#kw').value=f.kw;
   $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.img===f.img)));
   $$('[data-stp]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stp===f.stp&&!(f.smin||f.smax))));
-  $('#smin').value=f.smin; $('#smax').value=f.smax; $('#cJoyo').checked=f.joyo; $('#cJin').checked=f.jin; $('#cVar').checked=f.vari;
+  $('#smin').value=f.smin; $('#smax').value=f.smax; $('#cJoyo').checked=f.joyo; $('#cJin').checked=f.jin;
   $('#ys').value=f.ys; $('#mean').value=f.mean; $('#undec').checked=f.undec; $('#sort').value=f.sort;
   $$('#grades input').forEach(i=>i.checked=f.grades.includes(+i.value));
   $$('[data-seg]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.seg===S.ui.seg)));
@@ -550,7 +558,7 @@ document.addEventListener('click',e=>{
 });
 $('#smin').addEventListener('input',e=>{S.f.smin=e.target.value; S.f.stp=''; changed();});
 $('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; changed();});
-[['#cJoyo','joyo'],['#cJin','jin'],['#cVar','vari'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
+[['#cJoyo','joyo'],['#cJin','jin'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
 $('#ys').addEventListener('change',e=>{S.f.ys=e.target.value; changed();});
 $('#sort').addEventListener('change',e=>{S.f.sort=e.target.value; save(); dirty=true; toast(e.target.selectedOptions[0].textContent+'にしました');});
 $('#mean').addEventListener('input',e=>{S.f.mean=e.target.value; changed();});
@@ -638,6 +646,8 @@ function exChanged(){ calcEx(); save(); touchEx(); renderEx(); dirty=true; }
 function renderEx(){
   const e=S.ex;
   $('#exTotal').textContent=`${exCount().toLocaleString()}字`;
+  const vn=ALL.filter(x=>x.cat==='jinmei_variant').length;
+  $('#exKind').innerHTML=`<button class="sw" id="exVar" aria-pressed="${e.variant}"><span class="t">旧字体など<small>${vn}字（${VAREX}など）${e.variant?'を除外中':''}</small></span><span class="k" aria-hidden="true"></span></button>`;
   $('#exBad').innerHTML=BAD.map(b=>{
     const on=e.cats.includes(b.id), n=b.cs.filter(c=>!e.keep.includes(c)).length;
     return `<button class="sw" data-cat="${b.id}" aria-pressed="${on}"><span class="t">${esc(b.label)}<small>${on?`${n}字を除外中`:`${b.cs.length}字`}</small></span><span class="k" aria-hidden="true"></span></button>
@@ -663,6 +673,7 @@ $('#exBad').addEventListener('click',e=>{
     S.ex.keep=S.ex.keep.includes(c)?S.ex.keep.filter(x=>x!==c):[...S.ex.keep,c];
     exChanged(); $(`[data-kd="${id}"]`).open=true; const nb=$(`[data-kd="${id}"] [data-kc="${CSS.escape(c)}"]`); if(nb)nb.focus(); }
 });
+$('#exKind').addEventListener('click',e=>{ if(!e.target.closest('#exVar'))return; S.ex.variant=!S.ex.variant; exChanged(); $('#exVar').focus(); toast(S.ex.variant?'旧字体などを除外しました':'旧字体なども出すようにしました'); });
 $('#exAddF').addEventListener('submit',e=>{
   e.preventDefault(); const v=$('#exAdd').value, cs=[...new Set(v.match(HANG)||[])];
   const ok=cs.filter(c=>BYC.has(c)), ng=cs.filter(c=>!BYC.has(c));
@@ -780,8 +791,8 @@ function putLocal(c,L){  // c の印とメモを L（この端末の中身）に
   S.order=S.order.filter(k=>k!==c); if(L.marks[c]){ S.marks[c]=L.marks[c]; S.order.push(c); } else delete S.marks[c];
   if(L.memo[c])S.memo[c]=L.memo[c]; else delete S.memo[c];
 }
-const exEmpty=e=>!(e.cats.length||e.add.length||e.keep.length||e.strokes.length);
-const exUnion=(a,b)=>normEx({cats:[...a.cats,...b.cats],add:[...a.add,...b.add],keep:[...a.keep,...b.keep],strokes:[...a.strokes,...b.strokes]});
+const exEmpty=e=>!(e.cats.length||e.add.length||e.keep.length||e.strokes.length||!e.variant);
+const exUnion=(a,b)=>normEx({cats:[...a.cats,...b.cats],add:[...a.add,...b.add],keep:[...a.keep,...b.keep],strokes:[...a.strokes,...b.strokes],variant:a.variant||b.variant});
 function redraw(){ save(); calcEx(); updateCounts(); if(S.ui.tab==='e')renderEx(); refilter(); }
 // ほかの人の変更が届いたとき: 変わった字だけを描き直す（一覧を作り直さないので、見ている場所は動かない）
 const snap=()=>({marks:{...S.marks},memo:{...S.memo},ex:JSON.stringify(S.ex)});
