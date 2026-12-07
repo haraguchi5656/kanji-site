@@ -116,9 +116,12 @@ main{padding:10px 14px}
 .sw[aria-pressed=true] .k::after{left:23px}
 details.kd{margin:0 0 6px}
 details.kd>summary{min-height:40px;display:flex;align-items:center;color:var(--accent);font-size:15px;cursor:pointer}
-.kc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.kc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 8px;padding:0 6px 0 0}
 .kc button{min-width:48px;min-height:48px;padding:0 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:26px;line-height:1}
-.kc button[aria-pressed=true]{border-color:var(--warn);background:var(--bg);color:var(--warn);text-decoration:line-through;text-decoration-thickness:2px}
+/* 除外中の字：字の上には線を引かない（横線・斜め線は字の画と見分けにくい）。朱の地と枠、角の外の × で示す */
+.kc button{position:relative}
+.kc button[aria-pressed=true]{border-color:var(--warn);color:var(--fg);background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+.kc button[aria-pressed=true]::after{content:"×";position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:var(--warn);color:var(--card);font:700 13px/17px system-ui,sans-serif;text-align:center}
 .kc button.add{font-size:26px;border-color:var(--warn);color:var(--warn)}
 .strk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .strk button{min-height:52px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1.15;padding:2px 0}
