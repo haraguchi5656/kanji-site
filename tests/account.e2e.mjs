@@ -51,7 +51,7 @@ const server = page => page.evaluate(async () => {
 });
 const loggedIn = page => page.evaluate(async () => (await fetch('/api/me')).status === 200);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 try {
   // ---- 端末 A: 始める ----
   const A = await device(browser);
@@ -214,17 +214,35 @@ try {
   await A.page.click('#grid [data-c="一"] .mk [data-v="k"]');
   ok('A: カードの「候補」で候補に入る', await A.page.evaluate(() => S.marks['一'] === 'k' && document.querySelector('#grid [data-c="一"]').dataset.m === 'k'));
 
-  // 4 列：除外で表から消え、元に戻すで戻る。字を押すと詳細
+  // 4 列：「除外する」で「除外済み」になり、表には残る。もう一度押すと戻る。更新を押すと表から消える。字を押すと詳細
   await A.page.evaluate(() => { S.ui.view = 'grid'; applyFilter(); });
   const g0 = await A.page.evaluate(() => VIEW.length);
   await A.page.click('#grid [data-c="九"] .xb');
-  ok('A: 4 列の「除外」で表から消える', await A.page.evaluate((n) => S.marks['九'] === 'x' && !document.querySelector('#grid [data-c="九"]') && VIEW.length === n - 1, g0));
-  await A.page.click('#toast .tu');
-  ok('A: 元に戻すで表に戻る', await A.page.evaluate((n) => !S.marks['九'] && !!document.querySelector('#grid [data-c="九"]') && VIEW.length === n, g0));
+  ok('A: 4 列の「除外する」で「除外済み」になり表に残る', await A.page.evaluate((n) => S.marks['九'] === 'x' && document.querySelector('#grid [data-c="九"] .xb').textContent === '除外済み' && VIEW.length === n && document.querySelector('#bReload').classList.contains('on'), g0));
+  await A.page.click('#grid [data-c="九"] .xb');
+  ok('A: もう一度押すと除外が外れる', await A.page.evaluate(() => !S.marks['九'] && document.querySelector('#grid [data-c="九"] .xb').textContent === '除外する'));
+  await A.page.click('#grid [data-c="十"] .xb');
+  await A.page.click('#bReload');
+  await A.page.waitForFunction(() => !document.querySelector('#bReload').disabled && !document.querySelector('#grid [data-c="十"]'));
+  ok('A: 更新を押すと除外済みの字が表から消える', await A.page.evaluate((n) => S.marks['十'] === 'x' && VIEW.length === n - 1 && !document.querySelector('#bReload').classList.contains('on'), g0));
+  ok('A: 4 列の候補に「候補」と書く', await A.page.evaluate(() => document.querySelector('#grid [data-c="一"] .st')?.textContent === '候補'));
+  await A.page.evaluate(() => { S.ui.view = 'mini'; applyFilter(); });
+  ok('A: 小さい一覧（6 列）', await A.page.evaluate(() => document.querySelector('#grid').className === 'grid mini' && document.querySelector('#grid [data-c="一"]').classList.contains('mc') && getComputedStyle(document.querySelector('#grid')).gridTemplateColumns.split(' ').length === 6));
+  await A.page.evaluate(() => { S.ui.view = 'grid'; applyFilter(); });
   await A.page.click('#grid [data-c="九"] .o');
   ok('A: 4 列の字を押すと詳細', await A.page.evaluate(() => document.querySelector('#sDetail').classList.contains('open') && NAV[NI] === '九'));
   await A.page.evaluate(() => { while (stack.length) closeTop(); S.ui.view = 'card'; save(); });
 
+  // Markdown：書き出して、字を動かして貼り付けると反映される。貼り付けに無い字は除外になる
+  const md = await A.page.evaluate(() => {
+    const t0 = mdExport();
+    const u = undecided();
+    const keepU = u.slice(2).join(' ');  // 未判定の先頭 2 字を消す → 除外になる
+    const t = `## 候補\n- 一：試験のメモ\n- ${u[2]}\n## 迷い中\n## 未判定\n${keepU}\n`;
+    const P = mdPlan(t); mdApply(P);
+    return [t0.includes('## 候補（') && t0.includes('## 未判定（'), S.marks[u[0]] === 'x' && S.marks[u[1]] === 'x', S.marks[u[2]] === 'k' && S.memo['一'] === '試験のメモ', S.marks['一'] === 'k', !S.marks['星'] || S.marks['星'] === 'x'];
+  });
+  ok('A: Markdown の書き出しと反映', md.every(Boolean), String(md));
   // 並べ替え：画数の多い順にすると、いちばん画数の多い字が先頭に来る
   await A.page.click('#bSort');
   await A.page.click('#sortList [data-sort="stD"]');

@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)">
 <title>名前の漢字さがし</title>
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--fg:#1a201c;--sub:#4c5650;--line:#cfd5cd;--accent:#1f6b4a;--accent-fg:#fff;--soft:#e4f0e9;--k:#1f6b4a;--h:#8a5a00;--x:#6b6f6c;--focus:#0b57d0;--warn:#9a3b00;--tab:64px}
-@media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d231f;--fg:#eef1ee;--sub:#b3bcb6;--line:#3b453f;--accent:#5fc18f;--accent-fg:#0d1a12;--soft:#22372b;--k:#5fc18f;--h:#f0b857;--x:#a3aba5;--focus:#8ab4f8;--warn:#ffb27a}}
+:root{--bg:#f6f7f4;--card:#fff;--fg:#1a201c;--sub:#4c5650;--line:#cfd5cd;--accent:#1f6b4a;--accent-fg:#fff;--soft:#e4f0e9;--k:#1f5fb0;--k-fg:#fff;--h:#8a5a00;--x:#6b6f6c;--focus:#0b57d0;--warn:#9a3b00;--tab:64px}
+@media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d231f;--fg:#eef1ee;--sub:#b3bcb6;--line:#3b453f;--accent:#5fc18f;--accent-fg:#0d1a12;--soft:#22372b;--k:#86b4f0;--k-fg:#0d1622;--h:#f0b857;--x:#a3aba5;--focus:#8ab4f8;--warn:#ffb27a}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(var(--tab) + 16px + env(safe-area-inset-bottom))}
@@ -58,7 +58,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);font-weight:700}
 .vt{flex:none;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
-.vt button{width:44px;min-height:40px;border:0;background:none;display:grid;place-items:center;color:var(--sub)}
+.vt button{width:40px;min-height:40px;border:0;background:none;display:grid;place-items:center;color:var(--sub)}
 .vt button+button{border-left:1px solid var(--line)}
 .vt button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
 .vt svg{width:22px;height:22px}
@@ -78,13 +78,24 @@ main{padding:10px 14px}
 /* 一覧（4 列） */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cell{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
-.cell .o{flex:1;display:grid;place-items:center;min-height:72px;padding:6px 2px;border:0;background:none}
+.cell .o{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;padding:6px 2px;border:0;background:none}
+.cell .st,.mc .st{font-size:12px;font-weight:700;line-height:1.2;font-family:system-ui,sans-serif}
+.cell[data-m=k] .st,.mc[data-m=k] .st{color:var(--k)}.cell[data-m=h] .st,.mc[data-m=h] .st{color:var(--h)}
 .cell .c{font-size:44px;line-height:1.1}
 .cell .xb{min-height:36px;border:0;border-top:1px solid var(--line);background:none;color:var(--sub);font-size:14px}
 .cell .xb[aria-pressed=true]{background:var(--x);color:var(--bg);font-weight:700}
 .cell[data-m=k]{border:2px solid var(--k)}
 .cell[data-m=h]{border:2px solid var(--h)}
 .cell[data-m=x] .o{opacity:.5}
+#bReload{flex:none;min-height:34px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;white-space:nowrap}
+#bReload.on{border:2px solid var(--fg);font-weight:700}
+/* 小さい一覧（6 列） */
+.grid.mini{grid-template-columns:repeat(6,1fr);gap:4px}
+.mc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;padding:2px 0;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.mc .c{font-size:28px;line-height:1.15}
+.mc .st{font-size:11px;min-height:13px}
+.mc[data-m=k]{border:2px solid var(--k)}.mc[data-m=h]{border:2px solid var(--h)}
+.mc[data-m=x] .c{opacity:.45}.mc[data-m=x] .st{color:var(--x)}
 
 /* カード（1 行 1 字） */
 .cards{display:grid;gap:8px}
@@ -96,13 +107,13 @@ main{padding:10px 14px}
 .card .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:14px;color:var(--sub)}
 .card .hd b{font-size:16px;color:var(--fg)}
 .card .mean{margin:2px 0 4px;font-size:16px;font-weight:700;line-height:1.45}
-.card dl{display:grid;grid-template-columns:3.4em 1fr;gap:1px 8px;margin:0;font-size:14px;line-height:1.5}
+.card dl{display:grid;grid-template-columns:4.2em 1fr;gap:1px 8px;margin:0;font-size:14px;line-height:1.5}
 .card dt{color:var(--sub)}.card dd{margin:0;overflow-wrap:anywhere}
 .card .memo{grid-column:1/3;margin:6px 0 0;font-size:14px;color:var(--accent)}
 .card .exn{grid-column:1/3;margin:6px 0 0;font-size:13px;color:var(--warn)}
 .mk{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .mk button{min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;font-weight:700}
-.mk button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--accent-fg)}
+.mk button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--k-fg)}
 .mk button[data-v=h][aria-pressed=true]{background:var(--h);border-color:var(--h);color:#fff}
 .mk button[data-v=x][aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff}
 
@@ -122,6 +133,8 @@ details.kd>summary{min-height:40px;display:flex;align-items:center;color:var(--a
 .kc button{position:relative}
 .kc button[aria-pressed=true]{border-color:var(--warn);color:var(--fg);background:color-mix(in srgb,var(--warn) 14%,var(--card))}
 .kc button[aria-pressed=true]::after{content:"×";position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:var(--warn);color:var(--card);font:700 13px/17px system-ui,sans-serif;text-align:center}
+.kc4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kc4 button{min-height:48px;padding:0;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:26px;line-height:1}
 .kc button.add{font-size:26px;border-color:var(--warn);color:var(--warn)}
 .strk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .strk button{min-height:52px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;line-height:1.15;padding:2px 0}
@@ -150,7 +163,7 @@ details.kd>summary{min-height:40px;display:flex;align-items:center;color:var(--a
 .dl dt{color:var(--sub);font-size:15px}.dl dd{margin:0;overflow-wrap:anywhere}
 .marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .marks button{min-height:56px;font-size:16px;padding:4px 2px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25}
-.marks button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--accent-fg)}
+.marks button[data-v=k][aria-pressed=true]{background:var(--k);border-color:var(--k);color:var(--k-fg)}
 .marks button[data-v=h][aria-pressed=true]{background:var(--h);border-color:var(--h);color:#fff}
 .marks button[data-v=x][aria-pressed=true]{background:var(--x);border-color:var(--x);color:#fff}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
@@ -168,13 +181,17 @@ textarea.field{min-height:88px}
 .opt[aria-checked=true]{border:2px solid var(--accent);color:var(--accent);font-weight:700}
 .opt[aria-checked=true]::after{content:"✓"}
 .fgo{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;margin-top:8px;display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line)}
+.inapp{margin:calc(8px + env(safe-area-inset-top)) 14px 0;padding:10px 12px;border:2px solid var(--warn);border-radius:12px;background:var(--card);font-size:15px}
+.inapp p{margin:0 0 8px}
 .code{font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-align:center;margin:8px 0;user-select:all}
-#toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(var(--tab) + 10px + env(safe-area-inset-bottom));z-index:60;padding:12px 14px;border-radius:12px;background:var(--fg);color:var(--bg);display:none}
 #toast.on{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #toast .tu{flex:none;min-height:36px;padding:4px 12px;border:1px solid var(--bg);border-radius:8px;background:none;color:var(--bg);font-weight:700}
 </style>
 </head>
 <body>
+
+<div id="inapp" class="inapp" hidden><p>LINE の中のブラウザで開いています。ここで選んだ候補は、Safari や Chrome からは見えません。</p><button id="inappGo" class="btn primary wide">Safari・Chrome で開く</button></div>
 
 <!-- ===== 漢字を選ぶ ===== -->
 <div id="pC" class="page">
@@ -193,12 +210,14 @@ textarea.field{min-height:88px}
       <div class="vt" role="group" aria-label="表示の形">
         <button data-view="card" aria-pressed="true" aria-label="カード（1 行 1 字）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg></button>
         <button data-view="grid" aria-pressed="false" aria-label="一覧（4 列）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button data-view="mini" aria-pressed="false" aria-label="小さい一覧（6 列）"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></button>
       </div>
     </div>
     <div class="info">
       <span class="cnt" id="cnt" aria-live="polite">読み込み中…</span>
       <div class="act" id="act"></div>
       <button class="link exl" id="exLink" hidden></button>
+      <button id="bReload" aria-label="最新の状態にする（ほかの人の変更と除外を反映）">↻ 更新</button>
     </div>
   </div>
   <div id="msg" aria-live="polite"></div>
@@ -250,18 +269,30 @@ textarea.field{min-height:88px}
     <section class="sec">
       <h2>表示</h2>
       <h3>漢字を選ぶの表示</h3>
-      <div class="chips" role="group" aria-label="表示の形"><button class="chip" data-view="card" aria-pressed="true">カード（1 行 1 字）</button><button class="chip" data-view="grid" aria-pressed="false">一覧（4 列）</button></div>
+      <div class="chips" role="group" aria-label="表示の形"><button class="chip" data-view="card" aria-pressed="true">カード（1 行 1 字）</button><button class="chip" data-view="grid" aria-pressed="false">一覧（4 列）</button><button class="chip" data-view="mini" aria-pressed="false">小さい一覧（6 列）</button></div>
     </section>
     <section class="sec">
       <h2>候補を URL で送る</h2>
       <p class="note">ログインしなくても、今の候補と迷い中の字・メモを URL に入れて送れます（送った後の変更は届きません）。</p>
       <div class="stack"><button id="bShare" class="btn">URL で送る</button><button id="bRecv" class="btn">受け取った URL を開く</button></div>
     </section>
+    <section class="sec">
+      <h2>Markdown で書き出す・読み込む</h2>
+      <p class="note" style="margin:0 0 8px">候補・迷い中・未判定（除外していない、まだ選んでいない字）を Markdown で書き出します。メモ帳や AI で字を見出しの間で動かし、貼り付けると反映できます。</p>
+      <button id="mdCopy" class="btn wide">Markdown をコピーする</button>
+      <p id="mdMsg" class="note" aria-live="polite" style="min-height:1.6em;margin:6px 0 0"></p>
+      <textarea id="mdOut" class="field" rows="5" readonly aria-label="書き出した Markdown" hidden></textarea>
+      <h3><label for="mdIn">貼り付けて反映する</label></h3>
+      <textarea id="mdIn" class="field" rows="5" placeholder="書き出した Markdown を貼り付け" autocomplete="off"></textarea>
+      <p class="note" style="margin:6px 0">見出し（候補・迷い中・未判定・除外）ごとに字の状態を変えます。貼り付けた文に無い字は除外になります。見出しごと消した場合、その見出しに入っていた字は変えません。</p>
+      <button id="mdRead" class="btn wide">内容を確かめる</button>
+      <div id="mdPlan" aria-live="polite"></div>
+    </section>
     <section class="sec about">
       <h2>このサイトについて</h2>
       <p>名前に使える漢字は、常用漢字（文化庁「常用漢字表」2,136字）と人名用漢字（戸籍法施行規則 別表第三）です。旧字体などを含めて3,000字を収録しています。</p>
-      <p>画数・読み・名のりは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
-      <p>意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。「イメージから探す」の字と「縁起の悪い言葉」の字は、このサイトで選んだ例です。</p>
+      <p>画数・読み・人名読みは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © James William Breen and the Electronic Dictionary Research and Development Group を使っています（<a href="https://www.edrdg.org/edrdg/licence.html">ライセンス</a>、CC BY-SA 4.0）。このサイトの漢字データ（<a href="data/kanji.json">kanji.json</a>）も <a href="data/LICENSE.txt">CC BY-SA 4.0</a> で提供します。画数は KANJIDIC2 の値で、姓名判断の流派によっては数え方が異なります。</p>
+      <p>人名読みは、名前のときに使われる読み（名のり）です。意味はこのサイトで作った短い要約です。自信の低い字には「要確認」と表示しています。「イメージから探す」の字と「縁起の悪い言葉」の字は、このサイトで選んだ例です。</p>
       <p>候補は、この端末のブラウザに保存されます。名前を付けて始める（ログインする）と、サーバーにも保存します。合言葉を家族に渡すと、みんなで同じ候補を見て選べます。パスワードやメールアドレスは使いません。</p>
     </section>
   </div>
@@ -286,7 +317,7 @@ textarea.field{min-height:88px}
   <div class="chips"><label class="check"><input type="checkbox" id="cJoyo">常用漢字</label><label class="check"><input type="checkbox" id="cJin">人名用漢字</label></div>
   <p class="note" style="margin:0">旧字体などは「一括除外」で出す・出さないを決めます。</p>
   <h3><label for="ys">読みの種類（読みを入れたとき）</label></h3>
-  <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">名前での読み（名のり）だけ</option></select>
+  <select id="ys" class="field"><option value="all">すべての読み</option><option value="on">音読みだけ</option><option value="kun">訓読みだけ</option><option value="nan">人名読みだけ</option></select>
   <h3><label for="mean">意味のことば</label></h3>
   <input id="mean" class="field" placeholder="例: 光、水" autocomplete="off">
   <h3>習う学年</h3>
@@ -350,7 +381,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const HAN=/\p{Script=Han}/u, HANG=/\p{Script=Han}/gu;
-const LABEL={k:'候補',h:'迷い中',x:'除外'};
+const LABEL={k:'候補',h:'迷い中',x:'除外済み'};  // 状態の名前。ボタンの文字は BTN
+const BTN={k:'候補',h:'迷い中',x:'除外する'};
 const IMG=[
  ['光・明るい','光明輝照晴陽昭朗昌晟暉洸煌熙燦燿瑛皓耀晃旭晄'],
  ['空・太陽','空天宙宇昊穹晴陽旭昇晏雲'],
@@ -382,7 +414,7 @@ const BAD=[
 // 一括除外の「字の種類」。on は最初の状態（旧字体などだけ最初から除外）
 const KINDS=[
  {id:'variant',label:'旧字体など',ex:'櫻・惠・龍',on:true,test:x=>x.cat==='jinmei_variant'},
- {id:'noname',label:'名前に向かない字',note:'訓読みも名のりもない字',ex:'胃・院・駅',on:false,test:x=>!x.kun.length&&!x.nanori.length},
+ {id:'noname',label:'名前に向かない字',note:'訓読みも人名読みもない字',ex:'胃・院・駅',on:false,test:x=>!x.kun.length&&!x.nanori.length},
  {id:'unclear',label:'意味が分かりにくい字',note:'意味の説明に自信のない字',ex:'彙・梗・逓',on:false,test:x=>x.meaning_ja_conf==='低'},
 ];
 const STP=[['','すべて'],['a','1〜5',1,5],['b','6〜10',6,10],['c','11〜15',11,15],['d','16〜',16,99]];
@@ -508,7 +540,8 @@ function applyFilter(){
     });
   }
   $('#msg').innerHTML=msg.map(([c,t])=>`<p class="${c}">${esc(t)}</p>`).join('');
-  $('#grid').className=S.ui.view==='grid'?'grid':'cards';
+  $('#grid').className=S.ui.view==='grid'?'grid':S.ui.view==='mini'?'grid mini':'cards';
+  dirty=false; HARD=false; $('#bReload').classList.remove('on');
   shown=0; $('#grid').innerHTML=''; renderMore(); renderActive();
 }
 function renderActive(){
@@ -530,29 +563,35 @@ function renderActive(){
 const kindOf=x=>x.cat==='joyo'?'常用漢字':x.cat==='jinmei'?'人名用漢字':`人名用漢字・${x.variant_of||''}の旧字体など`;
 const kindShort=x=>x.cat==='joyo'?'常用':x.cat==='jinmei'?'人名用':'旧字体など';
 const gradeOf=x=>x.grade&&x.grade<=6?'小'+x.grade:x.grade===8?'中学以上':'';
+// 表示する状態。印がなくても一括除外に当たる字は「除外済み」（更新を押すまで一覧に残る）
+const stOf=x=>S.marks[x.c]||(isEx(x)?'x':'');
 function cellHTML(x){
-  const m=S.marks[x.c], c=esc(x.c);
-  return `<div class="cell" data-c="${c}" ${m?`data-m="${m}"`:''}><button class="o" data-open aria-label="${c}、${x.strokes}画、${esc(readingOf(x,Y))}${m?'、'+LABEL[m]:''}。詳細を開く"><span class="c kj" aria-hidden="true">${c}</span></button><button class="xb" aria-pressed="${m==='x'}" aria-label="${c}を除外">除外</button></div>`;
+  const s=stOf(x), c=esc(x.c);
+  return `<div class="cell" data-c="${c}" ${s?`data-m="${s}"`:''}><button class="o" data-open aria-label="${c}、${x.strokes}画、${esc(readingOf(x,Y))}${s?'、'+LABEL[s]:''}。詳細を開く"><span class="c kj" aria-hidden="true">${c}</span>${s==='k'||s==='h'?`<span class="st" aria-hidden="true">${LABEL[s]}</span>`:''}</button><button class="xb" aria-pressed="${s==='x'}" aria-label="${c}を${s==='x'?'除外から戻す':'除外する'}">${s==='x'?LABEL.x:BTN.x}</button></div>`;
+}
+function miniHTML(x){
+  const s=stOf(x), c=esc(x.c);
+  return `<button class="mc" data-c="${c}" ${s?`data-m="${s}"`:''} aria-label="${c}、${x.strokes}画${s?'、'+LABEL[s]:''}。詳細を開く"><span class="c kj" aria-hidden="true">${c}</span><span class="st" aria-hidden="true">${s?LABEL[s]:''}</span></button>`;
 }
 function cardHTML(x){
   const m=S.marks[x.c], c=esc(x.c);
   const nan=x.nanori.slice(0,8).join('・')+(x.nanori.length>8?` ほか${x.nanori.length-8}`:'');
-  const rows=[['音',x.on.join('・')],['訓',x.kun.map(kunDisp).join('・')],['名のり',nan]];
+  const rows=[['音',x.on.join('・')],['訓',x.kun.map(kunDisp).join('・')],['人名読み',nan]];
   const vars=x.old||(x.vars||[]).join('');
   if(vars)rows.push(['旧字体',vars]); else if(x.variant_of)rows.push(['新字体',x.variant_of]);
-  const ex=m&&isEx(x)?exReason(x):[];
-  return `<article class="card" data-c="${c}" ${m?`data-m="${m}"`:''}>
+  const ex=isEx(x)?exReason(x):[], s=stOf(x);
+  return `<article class="card" data-c="${c}" ${s?`data-m="${s}"`:''}>
     <button class="bigc kj" data-open aria-label="${c}の詳細">${c}</button>
-    <div><div class="hd"><b>${x.strokes}画</b><span>${kindShort(x)}</span>${gradeOf(x)?`<span>${gradeOf(x)}</span>`:''}${m?`<b style="color:var(--${m})">${LABEL[m]}</b>`:''}</div>
+    <div><div class="hd"><b>${x.strokes}画</b><span>${kindShort(x)}</span>${gradeOf(x)?`<span>${gradeOf(x)}</span>`:''}${s?`<b style="color:var(--${s})">${LABEL[s]}</b>`:''}</div>
       <p class="mean">${esc(x.ja||'—')}${x.meaning_ja_conf==='低'?'<small class="note">（要確認）</small>':''}</p>
       <dl>${rows.filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>
     ${S.memo[x.c]?`<p class="memo">メモ: ${esc(S.memo[x.c])}</p>`:''}
-    ${ex.length?`<p class="exn">一括除外に当たる字（${esc(ex.join('・'))}）</p>`:''}
-    <div class="mk" role="group" aria-label="${c}をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${LABEL[v]}</button>`).join('')}</div>
+    ${ex.length?`<p class="exn">${m?`一括除外に当たる字（${esc(ex.join('・'))}）`:`一括除外（${esc(ex.join('・'))}）で除外済み`}</p>`:''}
+    <div class="mk" role="group" aria-label="${c}をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${m===v?LABEL[v]:BTN[v]}</button>`).join('')}</div>
   </article>`;
 }
-const itemOf=x=>S.ui.view==='grid'?cellHTML(x):cardHTML(x);
-const pageSize=()=>S.ui.view==='grid'?120:40;
+const itemOf=x=>S.ui.view==='grid'?cellHTML(x):S.ui.view==='mini'?miniHTML(x):cardHTML(x);
+const pageSize=()=>S.ui.view==='grid'?120:S.ui.view==='mini'?240:40;
 function renderMore(){
   const end=Math.min(shown+pageSize(),VIEW.length); let h=''; for(let i=shown;i<end;i++)h+=itemOf(VIEW[i]);
   $('#grid').insertAdjacentHTML('beforeend',h); shown=end;
@@ -570,9 +609,18 @@ function updateCounts(){
   $('#cK').textContent=c.k; $('#cH').textContent=c.h;
   return c;
 }
-// 一覧を作り直す。重ねた画面が開いている・ほかのタブを見ている間は、戻った時に作り直す
-let dirty=false;
-function refilter(){ if(S.ui.tab==='c'&&!stack.length){ dirty=false; const y=scrollY; applyFilter(); scrollTo(0,y); } else dirty=true; }
+// 一覧の描き直し。ふだんは並んでいる字の表示だけを変え、字を消したり足したりしない（除外した字は「除外済み」で残る）。
+// 一覧を作り直す（除外済みの字を消し、ほかの人の変更を並びに入れる）のは、更新ボタン・絞り込みや並べ替えを変えた時・hard の時だけ。
+// 重ねた画面が開いている・ほかのタブを見ている間は、戻った時に行う
+let dirty=false, HARD=false;
+function softAll(){ $$('#grid [data-c]').forEach(el=>{ const x=BYC.get(el.dataset.c); if(x)el.outerHTML=itemOf(x); }); }
+function refilter(hard){
+  if(hard)HARD=true;
+  if(S.ui.tab==='c'&&!stack.length){ const y=scrollY; if(HARD){ applyFilter(); scrollTo(0,y); } else { dirty=false; softAll(); markStale(); } }
+  else dirty=true;
+}
+// 一覧の並びが今の状態とずれているかもしれない時、更新ボタンを目立たせる
+function markStale(){ $('#bReload').classList.add('on'); }
 
 /* ---------- 入力部品 ---------- */
 function buildControls(){
@@ -605,7 +653,7 @@ $('#smax').addEventListener('input',e=>{S.f.smax=e.target.value; S.f.stp=''; cha
 [['#cJoyo','joyo'],['#cJin','jin'],['#undec','undec']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.f[k]=e.target.checked; changed();}));
 $('#ys').addEventListener('change',e=>{S.f.ys=e.target.value; changed();});
 // 並べ替え。すべてと、候補・迷い中とで別に覚える（候補は入れた順で見たいことが多い）
-const SORTS=[['st','画数の少ない順'],['stD','画数の多い順'],['yomi','読みの五十音順'],['nan','名のりの多い順']];
+const SORTS=[['st','画数の少ない順'],['stD','画数の多い順'],['yomi','読みの五十音順'],['nan','人名読みの多い順']];
 const sortOpts=()=>S.ui.seg==='all'?SORTS:[['add','入れた順'],...SORTS];
 const curSort=()=>S.ui.seg==='all'?(S.f.sort in RANK?S.f.sort:'st'):(S.ui.msort==='add'||S.ui.msort in RANK?S.ui.msort:'add');
 function renderSort(){ const c=curSort(); $('#sortList').innerHTML=sortOpts().map(([k,l])=>`<button class="opt" role="radio" data-sort="${k}" aria-checked="${k===c}">${l}</button>`).join(''); }
@@ -633,21 +681,21 @@ function showTab(t,first){
   $$('.tabbar [data-tab]').forEach(b=>{ if(b.dataset.tab===t)b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   if(t==='e')renderEx();
   if(t==='s')renderAcct();
-  if(t==='c'&&dirty&&!first){ dirty=false; applyFilter(); }
+  if(t==='c'&&(dirty||HARD)&&!first) refilter();
   if(same) scrollTo({top:0,behavior:'smooth'}); else scrollTo(0,SCROLL[t]||0);
 }
 $$('.tabbar [data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
 /* ---------- シート（重ねて開ける） ---------- */
 const stack=[];
-function openSheet(id){ const s=$(id); if(stack.some(o=>o.s===s))return; stack.push({s,back:document.activeElement}); s.style.zIndex=20+stack.length; s.classList.add('open'); document.body.style.overflow='hidden'; s.querySelector('[data-close]').focus(); }
-function closeTop(){ const o=stack.pop(); if(!o)return; o.s.classList.remove('open'); if(!stack.length)document.body.style.overflow=''; onClose(o.s.id); if(o.back&&document.contains(o.back))o.back.focus(); }
+function openSheet(id){ const s=$(id); if(stack.some(o=>o.s===s))return; stack.push({s,back:document.activeElement}); s.style.zIndex=20+stack.length; s.classList.add('open'); $('#toast').classList.remove('on'); document.body.style.overflow='hidden'; s.querySelector('[data-close]').focus(); }
+function closeTop(){ const o=stack.pop(); if(!o)return; o.s.classList.remove('open'); $('#toast').classList.remove('on'); if(!stack.length)document.body.style.overflow=''; onClose(o.s.id); if(o.back&&document.contains(o.back))o.back.focus(); }
 document.addEventListener('click',e=>{ if(e.target.matches('[data-close]')||e.target.classList.contains('sheet'))closeTop(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeTop(); });
 function onClose(id){
   if(id==='sDetail'){ if(stack.some(o=>o.s.id==='sRecv'))renderRecv(); if(S.ui.tab==='e')renderEx(); }
   if(id==='sRecv'){ RECV=null; clearHash(); }
-  if(dirty&&!stack.length&&S.ui.tab==='c')refilter();
+  if((dirty||HARD)&&!stack.length&&S.ui.tab==='c')refilter();
 }
 function toast(t,undo){
   const el=$('#toast'); el.textContent=t;
@@ -659,19 +707,20 @@ function toast(t,undo){
 function setMark(c,v){
   if(v){ S.marks[c]=v; S.order=S.order.filter(k=>k!==c); S.order.push(c); }
   else { delete S.marks[c]; S.order=S.order.filter(k=>k!==c); }
-  save(); touch(c); updateCounts(); refreshCell(c); dirty=true;
+  save(); touch(c); updateCounts(); refreshCell(c); dirty=true; markStale();
 }
-const markToast=(c,v)=>!S.marks[c]?`「${c}」の選択を外しました`:v==='k'?`「${c}」を候補に入れました`:v==='h'?`「${c}」を迷い中にしました`:`「${c}」を除外しました（一括除外の画面で戻せます）`;
+const markToast=(c,v)=>!S.marks[c]?`「${c}」の選択を外しました`:v==='k'?`「${c}」を候補に入れました`:v==='h'?`「${c}」を迷い中にしました`:`「${c}」を除外しました。「除外済み」を押すと戻せます`;
 $('#grid').addEventListener('click',e=>{
   const mk=e.target.closest('.mk button');
   if(mk){ const c=mk.closest('[data-c]').dataset.c, v=mk.dataset.v; setMark(c,S.marks[c]===v?undefined:v);
     const nb=$(`#grid [data-c="${CSS.escape(c)}"] .mk [data-v="${v}"]`); if(nb)nb.focus({preventScroll:true}); toast(markToast(c,v)); return; }
   const xb=e.target.closest('.cell .xb');
-  if(xb){ const c=xb.closest('[data-c]').dataset.c, prev=S.marks[c];
-    if(prev==='x'){ setMark(c); toast(`「${c}」の除外を外しました`); return; }  // 漢字で調べている時だけ、除外した字も並ぶ
-    setMark(c,'x');
-    if(!LOOK){ const el=$(`#grid [data-c="${CSS.escape(c)}"]`); if(el){ el.remove(); shown--; } VIEW=VIEW.filter(x=>x.c!==c); dirty=false; renderActive(); }
-    toast(`「${c}」を除外しました`,()=>{ setMark(c,prev); refilter(); }); return; }
+  if(xb){ const c=xb.closest('[data-c]').dataset.c, x=BYC.get(c), prev=S.marks[c];
+    // 除外しても一覧からすぐには消さず「除外済み」にする（もう一度押すと戻る）。消えるのは更新を押した時
+    if(prev==='x'){ setMark(c); toast(`「${c}」の除外を外しました`); }
+    else if(!prev&&isEx(x)) toast(`「${c}」は一括除外（${exReason(x).join('・')}）で除外済みです。一括除外の画面で戻せます`);
+    else { setMark(c,'x'); toast(`「${c}」を除外しました。「除外済み」を押すと戻せます`); }
+    const nb=$(`#grid [data-c="${CSS.escape(c)}"] .xb`); if(nb)nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-c]'); if(!b)return;
   const list=VIEW.map(x=>x.c); openDetail(list,list.indexOf(b.dataset.c));
 });
@@ -683,14 +732,14 @@ function renderDetail(){
   const c=NAV[NI], x=BYC.get(c); if(!x)return; const m=S.marks[c];
   const vars=x.vars||[];
   const nan=x.nanori.join('・');
-  const rows=[['意味',x.ja+(x.meaning_ja_conf==='低'?'（要確認）':'')],['音読み',x.on.join('・')||'—'],['訓読み',x.kun.map(kunDisp).join('・')||'—'],['名のり',nan||'—'],['画数',x.strokes+'画'],['種類',kindOf(x)]];
+  const rows=[['意味',x.ja+(x.meaning_ja_conf==='低'?'（要確認）':'')],['音読み',x.on.join('・')||'—'],['訓読み',x.kun.map(kunDisp).join('・')||'—'],['人名読み',nan||'—'],['画数',x.strokes+'画'],['種類',kindOf(x)]];
   if(x.old)rows.push(['旧字体',x.old]); if(vars.length)rows.push(['旧字体など',vars.join(' ')]);
   if(gradeOf(x))rows.push(['学年',x.grade<=6?'小学'+x.grade+'年':'中学以上']);
   if(isEx(x))rows.push(['一括除外',exReason(x).join('・')]);
   $('#dTitle').textContent=NAV.length>1?`字の詳細（${NI+1} / ${NAV.length}）`:'字の詳細';
   $('#dBody').innerHTML=`<p class="big kj" aria-label="${esc(c)}">${esc(c)}</p>
    <dl class="dl">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
-   <div class="marks" role="group" aria-label="この字をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${v==='k'?'候補に入れる':LABEL[v]}${m===v?'<br><small>選択中</small>':''}</button>`).join('')}</div>
+   <div class="marks" role="group" aria-label="この字をどうするか">${['k','h','x'].map(v=>`<button data-v="${v}" aria-pressed="${m===v}">${v==='k'?'候補に入れる':m===v?LABEL[v]:BTN[v]}${m===v?'<br><small>選択中</small>':''}</button>`).join('')}</div>
    ${NAV.length>1?`<div class="nav"><button class="btn" id="dPrev" ${NI===0?'disabled':''}>‹ 前の字</button><button class="btn" id="dNext" ${NI>=NAV.length-1?'disabled':''}>次の字 ›</button></div>`:''}
    <h3><label for="dMemo">メモ（家族にも見えます）</label></h3><textarea id="dMemo" class="field" maxlength="80" placeholder="例: おじいちゃんの名前から一字">${esc(S.memo[c]||'')}</textarea>`;
   $('#dBody .marks').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const v=b.dataset.v; setMark(c,S.marks[c]===v?undefined:v); renderDetail(); $(`#dBody .marks [data-v="${v}"]`).focus(); toast(markToast(c,v));};
@@ -730,7 +779,7 @@ function renderEx(){
   $('#exStList').innerHTML=e.strokes.length?`<details class="kd" data-kd="st"><summary>除外した字を見る・一つずつ戻す（${sn.toLocaleString()}字）</summary>${e.strokes.map(n=>`<h3>${n}画（${(STC[n]||0)-nKeep('s:'+n)}字）</h3>${kcHTML('s:'+n,ORD.st.filter(x=>x.strokes===n),true)}`).join('')}</details>`:'';
   const xs=listOf('x');
   $('#exOneN').textContent=xs.length?`（${xs.length}字）`:'';
-  $('#exOne').innerHTML=xs.length?xs.map(c=>itemHTML(c,S.memo[c])).join('')+'<p class="note">字を押すと、詳細で「除外」を外せます。</p>':'<p class="note" style="margin:0">字の「除外」を押すと、ここに並びます。</p>';
+  $('#exOne').innerHTML=xs.length?`<div class="kc4">${xs.map(c=>`<button class="kj" data-open="${esc(c)}" aria-label="${esc(c)}${S.memo[c]?'、メモ: '+esc(S.memo[c]):''}。詳細を開く">${esc(c)}</button>`).join('')}</div><p class="note">字を押すと、詳細で「除外済み」を押して戻せます。</p>`:'<p class="note" style="margin:0">字の「除外する」を押すと、ここに並びます。</p>';
   $$('#pE details[data-kd]').forEach(d=>{ if(opened.has(d.dataset.kd))d.open=true; });
 }
 $('#pE').addEventListener('click',e=>{
@@ -784,7 +833,7 @@ async function decodeState(code){
 }
 let URLNOW='',CODENOW='';
 async function refreshShare(){
-  CODENOW=await encodeState(); URLNOW=location.href.split('#')[0]+'#s='+CODENOW; $('#shUrl').value=URLNOW;
+  CODENOW=await encodeState(); URLNOW=extBase()+'#s='+CODENOW; $('#shUrl').value=URLNOW;
   const n=URLNOW.length; $('#shLen').textContent=n>2000?`URLが${n}文字あります。長いと途中で切れるアプリがあります。メモを短くするか、迷い中の字を減らしてください。`:`URLの長さ: ${n}文字`;
   $('#shLen').className=n>2000?'warn':'note';
 }
@@ -801,7 +850,7 @@ $('#shNative').addEventListener('click',async()=>{ try{ await navigator.share({t
 $('#shOpen').addEventListener('click',async()=>{ const v=$('#shIn').value; if(v.includes('#j=')){ closeTop(); JOIN=codeOf(v); openJoin(); return; } try{ const o=await decodeState(v); closeTop(); showRecv(o); }catch(e){ $('#oMsg').textContent='開けませんでした: '+e.message; } });
 
 /* ---------- 受け取り ---------- */
-function clearHash(){ if(/^#[sj]=/.test(location.hash)) try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){} }
+function clearHash(){ if(/^#[sj]=/.test(location.hash)) try{history.replaceState(null,'',location.origin+location.pathname)}catch(e){} }
 async function handleHash(){
   if(location.hash.startsWith('#j=')){ JOIN=decodeURIComponent(location.hash.slice(3)); clearHash(); if(READY)openJoin(); return; }
   if(!location.hash.startsWith('#s='))return; try{ showRecv(await decodeState(location.hash)); }catch(e){ toast('届いたURLを読み取れませんでした'); } }
@@ -819,7 +868,7 @@ $('#rMerge').addEventListener('click',()=>{
   o.k.forEach(c=>{ if(S.marks[c]!=='k'){ setMark(c,'k'); nk++; } });
   o.h.forEach(c=>{ if(!S.marks[c]){ setMark(c,'h'); nh++; } });
   Object.entries(o.m).forEach(([c,t])=>{ const mine=S.memo[c]; if(!mine)S.memo[c]=t; else if(!mine.includes(t))S.memo[c]=(mine+' / '+(o.n||'家族')+': '+t).slice(0,160); touch(c); });
-  save(); closeTop(); refilter();
+  save(); closeTop(); refilter(true);
   toast(nk+nh?`候補に${nk}字${nh?`、迷い中に${nh}字`:''}を追加しました`:'すでに全部、自分の候補に入っていました');
 });
 
@@ -868,21 +917,21 @@ function putLocal(c,L){  // c の印とメモを L（この端末の中身）に
 const exEmpty=e=>!(e.cats.length||e.add.length||Object.keys(e.keep).length||e.strokes.length||KINDS.some(k=>e[k.id]!==k.on));
 const keepUnion=(a,b)=>{ const o={...a}; Object.entries(b).forEach(([k,v])=>{ o[k]=[...(o[k]||[]),...v]; }); return o; };
 const exUnion=(a,b)=>normEx({cats:[...a.cats,...b.cats],add:[...a.add,...b.add],keep:keepUnion(a.keep,b.keep),strokes:[...a.strokes,...b.strokes],variant:a.variant||b.variant,noname:a.noname||b.noname,unclear:a.unclear||b.unclear});
-function redraw(){ save(); calcEx(); updateCounts(); if(S.ui.tab==='e')renderEx(); refilter(); }
+function redraw(){ save(); calcEx(); updateCounts(); if(S.ui.tab==='e')renderEx(); refilter(true); }
 // ほかの人の変更が届いたとき: 変わった字だけを描き直す（一覧を作り直さないので、見ている場所は動かない）
 const snap=()=>({marks:{...S.marks},memo:{...S.memo},ex:JSON.stringify(S.ex)});
 function remoteRedraw(b){
   save(); updateCounts();
-  const exCh=b.ex!==JSON.stringify(S.ex); if(exCh)calcEx();
+  const exCh=b.ex!==JSON.stringify(S.ex), old=EXS; if(exCh)calcEx();
   const ch=[...new Set([...Object.keys(b.marks),...Object.keys(S.marks),...Object.keys(b.memo),...Object.keys(S.memo)])]
     .filter(c=>b.marks[c]!==S.marks[c]||b.memo[c]!==S.memo[c]);
+  if(exCh) ALL.forEach(x=>{ if(old.has(x.c)!==EXS.has(x.c)&&!ch.includes(x.c))ch.push(x.c); });
   if(!ch.length&&!exCh)return;
   ch.forEach(c=>refreshCell(c));
   if(S.ui.tab==='e')renderEx();
   const top=stack.length&&stack[stack.length-1].s.id;
   if(top==='sDetail'&&ch.includes(NAV[NI])&&document.activeElement!==$('#dMemo'))renderDetail();
-  dirty=true;
-  if(S.ui.tab==='c'&&S.ui.seg!=='all'&&!stack.length)refilter();  // 候補・迷い中は短いので並べ直す
+  markStale();  // 並びは変えない（除外された字も「除外済み」で残る）。更新を押すと並べ直す
 }
 // 記録と合わせている端末（SY.acc）なら、ログインの確認が済む前の変更も覚えておく
 function touch(c){ if(!SY.acc)return; SY.dirty[c]=++SY.gen; saveSync(); if(ACC)schedule(); }
@@ -973,7 +1022,7 @@ function renderSync(){
 const cancelled=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError');
 async function run(btn,fn){ if(btn.disabled)return; btn.disabled=true; try{ await fn(); }catch(e){ if(!lost(e)) toast(e.message||'うまくいきませんでした'); } finally{ btn.disabled=false; } }
 async function entered(msg){ ACC=await api('GET','/me'); API=true; await pull(); renderAcct(); renderSync(); toast(msg); }
-const joinUrl=code=>location.href.split('#')[0]+'#j='+code;
+const joinUrl=code=>extBase()+'#j='+code;
 const codeOf=v=>{ v=String(v||''); const i=v.indexOf('#j='); return (i>=0?decodeURIComponent(v.slice(i+3)):v).trim(); };
 // 合言葉で入る。今ほかの記録に入っていたら、まだ送っていない変更を送ってから移る
 async function join(code){
@@ -1050,6 +1099,99 @@ function renderAcct(){
       await api('POST','/logout',{}); forget(); renderAcct(); renderSync(); toast('ログアウトしました。この端末の候補は残っています'); });
   };
 }
+
+/* ---------- 更新ボタン ---------- */
+// サーバーの最新を受け取ってから一覧を作り直す（除外済みの字が消え、ほかの人が戻した字などが並ぶ）
+$('#bReload').addEventListener('click',async e=>{
+  const b=e.currentTarget; if(b.disabled)return; b.disabled=true;
+  try{ if(ACC){ if(pending()){ clearTimeout(pushT); pushT=0; await push(); } await pull(); } }
+  finally{ b.disabled=false; }
+  const y=scrollY; applyFilter(); scrollTo(0,Math.min(y,document.body.scrollHeight)); toast('最新の状態にしました');
+});
+
+/* ---------- LINE の中のブラウザ ----------
+   LINE で開いたリンクは LINE の中のブラウザで開き、Safari・Chrome と保存（localStorage・Cookie）が別になる。
+   送る URL に ?openExternalBrowser=1 を付けると、LINE は最初から外のブラウザで開く */
+const extBase=()=>location.origin+location.pathname+'?openExternalBrowser=1';
+const INAPP=/\bLine\//i.test(navigator.userAgent);
+if(INAPP){
+  $('#inapp').hidden=false;
+  $('#inappGo').addEventListener('click',()=>{ const code=(ACC&&ACC.code)||JOIN; location.href=extBase()+(code?'#j='+encodeURIComponent(code):''); });
+}
+
+/* ---------- Markdown で書き出す・読み込む ---------- */
+const HAN1=/\p{Script=Han}[\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]?/gu;
+const undecided=()=>ORD.st.filter(x=>!S.marks[x.c]&&!isEx(x)).map(x=>x.c);
+function mdExport(){
+  const k=listOf('k'), h=listOf('h'), u=undecided();
+  const line=c=>'- '+c+(S.memo[c]?'：'+S.memo[c].replace(/\s+/g,' '):'');
+  const rows=[]; for(let i=0;i<u.length;i+=20)rows.push(u.slice(i,i+20).join(' '));
+  return [`# 名前の漢字さがし（${new Date().toLocaleDateString('ja-JP')}）`,'',
+    `## 候補（${k.length}字）`,...k.map(line),'',`## 迷い中（${h.length}字）`,...h.map(line),'',
+    `## 未判定（${u.length}字）`,...rows,''].join('\n');
+}
+// 見出しごとに字を集める。候補・迷い中は 1 行 1 字で「：」の後ろをメモとして読む
+function mdParse(t){
+  const sec={k:null,h:null,u:null,x:null}, memo={}; let cur=null;
+  for(const raw of String(t).split(/\r?\n/)){
+    const l=raw.trim(); if(!l)continue;
+    const hm=l.match(/^#{1,6}\s*(.*)$/);
+    if(hm){ const v=hm[1]; cur=/迷い中/.test(v)?'h':/候補/.test(v)?'k':/未判定/.test(v)?'u':/除外/.test(v)?'x':null; if(cur&&!sec[cur])sec[cur]=[]; continue; }
+    if(!cur)continue;
+    if(cur==='k'||cur==='h'){
+      const i=l.search(/[：:]/), head=i>=0?l.slice(0,i):l, cs=(head.match(HAN1)||[]).filter(c=>BYC.has(c));
+      sec[cur].push(...cs);
+      if(i>=0&&cs.length===1){ const m=l.slice(i+1).trim().slice(0,80); if(m)memo[cs[0]]=m; }
+    } else sec[cur].push(...(l.match(HAN1)||[]).filter(c=>BYC.has(c)));
+  }
+  return {sec,memo};
+}
+// 反映の中身を決める。書き出しに入る字（候補・迷い中・未判定）で、その見出しが貼り付けにあるのに字が無いものは除外にする
+function mdPlan(t){
+  const {sec,memo}=mdParse(t);
+  if(!Object.values(sec).some(Boolean)) return null;
+  const want=new Map();
+  ['k','h','u','x'].forEach(s=>(sec[s]||[]).forEach(c=>{ if(!want.has(c))want.set(c,s); }));
+  const ch=[], stuck=[];
+  ALL.forEach(x=>{
+    const c=x.c, m=S.marks[c], now=m||(isEx(x)?'ex':'u');
+    let to=want.get(c);
+    if(!to){ if(now!=='x'&&now!=='ex'&&sec[now])to='x'; else return; }
+    if(to==='u'){ if(m)ch.push([c,undefined]); else if(now==='ex')stuck.push(c); return; }
+    if(m!==to)ch.push([c,to]);
+  });
+  const mm=Object.entries(memo).filter(([c,v])=>S.memo[c]!==v);
+  return {ch,mm,stuck,order:[...(sec.k||[]),...(sec.h||[])]};
+}
+function mdApply(P){
+  const set=new Map(P.ch);
+  P.ch.forEach(([c,v])=>{ if(v)S.marks[c]=v; else delete S.marks[c]; });
+  // 並びは貼り付けた順。前からある字は今の順のまま
+  const moved=P.order.filter(c=>set.has(c)&&S.marks[c]);
+  S.order=[...S.order.filter(c=>S.marks[c]&&!set.has(c)),...moved];
+  Object.keys(S.marks).forEach(c=>{ if(!S.order.includes(c))S.order.push(c); });
+  P.mm.forEach(([c,v])=>{ S.memo[c]=v; });
+  if(SY.acc){ [...set.keys(),...P.mm.map(a=>a[0])].forEach(c=>{ SY.dirty[c]=++SY.gen; }); saveSync(); if(ACC)schedule(); }
+  save(); updateCounts(); calcEx(); applyFilter();
+}
+$('#mdCopy').addEventListener('click',async()=>{
+  const t=mdExport(), ok=await copyText(t);
+  $('#mdOut').hidden=ok; if(!ok)$('#mdOut').value=t;
+  $('#mdMsg').textContent=ok?'Markdown をコピーしました。':'コピーできませんでした。下の欄を長押ししてコピーしてください。';
+});
+let MDP=null;
+$('#mdIn').addEventListener('input',()=>{ MDP=null; $('#mdPlan').innerHTML=''; });
+$('#mdRead').addEventListener('click',()=>{
+  const P=mdPlan($('#mdIn').value); MDP=P;
+  if(!P){ $('#mdPlan').innerHTML='<p class="warn">見出し（## 候補・## 迷い中・## 未判定）が見つかりませんでした。</p>'; return; }
+  const n={k:0,h:0,u:0,x:0}; P.ch.forEach(([c,v])=>n[v||'u']++);
+  const parts=[['候補にする',n.k],['迷い中にする',n.h],['未判定に戻す',n.u],['除外する',n.x]].filter(a=>a[1]).map(a=>`${a[0]} ${a[1]}字`);
+  if(P.mm.length)parts.push(`メモを変える ${P.mm.length}字`);
+  $('#mdPlan').innerHTML=parts.length
+    ?`<p style="margin:8px 0">${parts.join('、')}。</p>${n.x>50?`<p class="warn" style="margin:0 0 6px">${n.x}字が除外になります。貼り付けた文に入っていない字です。</p>`:''}${P.stuck.length?`<p class="note" style="margin:0 0 6px">${P.stuck.length}字は一括除外に当たるため未判定に戻せません（一括除外の画面で戻せます）。</p>`:''}<button id="mdGo" class="btn primary wide">反映する</button>`
+    :'<p style="margin:8px 0">今の状態と同じです。変える字はありません。</p>';
+  const g=$('#mdGo'); if(g)g.onclick=()=>{ if(!MDP)return; mdApply(MDP); MDP=null; $('#mdPlan').innerHTML=''; $('#mdIn').value=''; toast('反映しました'); };
+});
 
 init().catch(e=>{ $('#cnt').textContent='データを読み込めませんでした: '+e.message; });
 </script>
