@@ -1,0 +1,11 @@
+{
+  "name": "名前の漢字さがし",
+  "short_name": "漢字さがし",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f4",
+  "theme_color": "#1f6b4a",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
